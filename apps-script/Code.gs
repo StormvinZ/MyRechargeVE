@@ -3,6 +3,17 @@
 const CODE_SECRET = 'CHANGEZ-MOI';
 const FEUILLE = 'Cout rechage Marvel'; // nom exact de l'onglet
 
+// Diagnostic : ouvrez l'adresse /exec dans un navigateur.
+function doGet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ContentService.createTextOutput([
+    'Script en ligne.',
+    'Code secret : ' + (CODE_SECRET === 'CHANGEZ-MOI' ? 'À CHOISIR' : 'défini'),
+    'Classeur : ' + (ss ? 'relié' : 'NON RELIÉ (créez le script depuis le classeur : Extensions > Apps Script)'),
+    'Onglet « ' + FEUILLE + ' » : ' + (ss && ss.getSheetByName(FEUILLE) ? 'trouvé' : 'INTROUVABLE')
+  ].join('\n'));
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -12,6 +23,7 @@ function doPost(e) {
     lock.waitLock(20000);
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) throw new Error('Script non relié au classeur : créez-le depuis Extensions > Apps Script.');
     const sh = ss.getSheetByName(FEUILLE);
     if (!sh) throw new Error('Onglet « ' + FEUILLE + ' » introuvable dans le classeur.');
     const titre = String(sh.getRange('F1').getValue());

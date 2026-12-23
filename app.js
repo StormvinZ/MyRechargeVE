@@ -343,10 +343,47 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => { period = b.dataset.period; renderDashboard(); }));
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
-$('syncBtn').addEventListener('click', () => state.settings.url ? sync() : go('reglages'));
+$('syncBtn').addEventListener('click', () => { if (!state.settings.url || syncError) go('reglages'); sync(); });
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { state = JSON.parse(e.newValue); render(); } });
+
+/* ---------- sauvegarde et restauration JSON ---------- */
+const SCRIPT_URL = /^https:\/\/script\.google\.com\/.+\/exec$/;
+const validCharge = c => c && /^[\w-]{1,64}$/.test(c.id) && /^\d{4}-\d{2}-\d{2}$/.test(c.date) && c.kwh > 0
+  && Number.isFinite(c.kwh) && Number.isFinite(c.price) && Number.isFinite(c.cost) && typeof c.charger === 'string';
+const validOp = o => o && (o.type === 'delete' ? /^[\w-]{1,64}$/.test(o.id) : o.type === 'upsert' && validCharge(o.charge));
+
+$('showToken').addEventListener('change', () => $('token').type = $('showToken').checked ? 'text' : 'password');
+
+$('export').addEventListener('click', () => {
+  const data = JSON.stringify({ app: 'recharges-ve', version: 1, ...state }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = `recharges-ve-${iso(new Date())}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast('Sauvegarde exportée dans vos téléchargements');
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async () => {
+  const file = $('importFile').files[0];
+  $('importFile').value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
+  if (data?.app !== 'recharges-ve' || !Array.isArray(data.charges) || !Array.isArray(data.pending)) return toast('Ce fichier n’est pas une sauvegarde de l’application.');
+  const s = data.settings || {};
+  const url = SCRIPT_URL.test(s.url) ? s.url : '';
+  const charges = data.charges.filter(validCharge);
+  if (!confirm(`Restaurer ${charges.length} recharge(s) et les réglages de ce fichier ?${url ? `\nLes données seront envoyées à : ${url}` : ''}`)) return;
+  const ids = new Set(state.charges.map(c => c.id));
+  state.charges = state.charges.concat(charges.filter(c => !ids.has(c.id)));
+  state.pending = data.pending.filter(validOp).concat(state.pending);
+  state.settings = { url, token: String(s.token || ''), prices: { ...s.prices }, tempo: { ...s.tempo } };
+  syncError = '';
+  persist(); fillSettings(); resetForm(); render(); toast('Sauvegarde restaurée'); sync();
+});
 
 fillSettings(); resetForm(); render(); go('bilan'); sync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

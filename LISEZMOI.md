@@ -30,7 +30,17 @@ Au choix, avec le contenu du dossier `recharge-ve` :
 Ouvrez l'application installée > **Réglages** : collez l'adresse `/exec`, saisissez le code secret,
 vérifiez les tarifs Tempo et ceux des bornes et enregistrez. Le bouton en haut doit afficher « Classeur à jour ».
 
+## Si la synchronisation ne marche pas
+
+Ouvrez l'adresse `/exec` dans un navigateur en navigation privée.
+
+- Une page de connexion Google : l'accès du déploiement n'est pas « Tout le monde ».
+- « Script introuvable » ou erreur sur doGet : publiez une **nouvelle version** du déploiement.
+- « Script en ligne. » : les lignes suivantes indiquent ce qui manque.
+
 ## Bon à savoir
+
+- Réglages > Exporter en JSON sauvegarde recharges, tarifs, adresse et code secret. Ne partagez pas ce fichier.
 
 - Maison : le tarif vient de l'heure de début (heures pleines de 6 h à 22 h) et de la couleur Tempo. Avant 6 h, choisissez la couleur de la veille.
 - Une recharge à cheval sur les deux plages est comptée au tarif de l'heure de début : corrigez le total si besoin.

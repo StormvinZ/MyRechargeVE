@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Recharges">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -127,7 +127,8 @@
       <label for="url">Adresse du script (se termine par /exec)</label>
       <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
       <label for="token">Code secret (le même que dans le script)</label>
-      <input id="token" type="password">
+      <input id="token" type="password" autocomplete="new-password">
+      <label class="check"><input id="showToken" type="checkbox"> Afficher le code</label>
       <h3>Maison : tarifs EDF Tempo TTC</h3>
       <p class="hint">Grille du 1er août 2026. Modifiez-la quand EDF change ses prix.</p>
       <label for="tBleuHC">Jour bleu, heures creuses (€ par kWh)</label>
@@ -150,6 +151,13 @@
       <button class="primary" type="submit">Enregistrer les réglages</button>
       <p class="hint" id="syncInfo" role="status"></p>
     </form>
+    <div class="panel backup">
+      <h3>Sauvegarde</h3>
+      <p class="hint">Le fichier contient vos recharges, vos tarifs, l’adresse du script et le code secret. Gardez-le pour vous.</p>
+      <button class="primary" type="button" id="export">Exporter en JSON</button>
+      <button class="ghost" type="button" id="importBtn">Restaurer depuis un fichier</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
   </section>
 </main>
 
@@ -160,6 +168,6 @@
   <button type="button" data-view="reglages">Réglages</button>
 </nav>
 <div id="toast" role="status"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
