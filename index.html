@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes recharges</title>
+<meta name="theme-color" content="#14235c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recharges">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>Mes recharges</h1>
+  <button id="syncBtn" class="sync" type="button">Sur cet appareil</button>
+</header>
+
+<main>
+  <section id="view-bilan" class="view">
+    <div class="periods" role="group" aria-label="Période">
+      <button type="button" data-period="week">Semaine<b id="tWeek"></b></button>
+      <button type="button" data-period="month">Mois<b id="tMonth"></b></button>
+      <button type="button" data-period="year">Année<b id="tYear"></b></button>
+    </div>
+
+    <div class="stage">
+      <div class="stepper">
+        <button type="button" id="prev" aria-label="Période précédente">‹</button>
+        <strong id="periodLabel" aria-live="polite"></strong>
+        <button type="button" id="next" aria-label="Période suivante">›</button>
+      </div>
+      <p class="total" id="total"></p>
+      <p class="sub" id="totalSub"></p>
+      <div class="battery" id="battery" aria-hidden="true"></div>
+      <ul class="split" id="split"></ul>
+    </div>
+
+    <dl class="facts" id="facts"></dl>
+
+    <div class="panel">
+      <h2 id="chartTitle">Coût par mois</h2>
+      <div id="chart"></div>
+      <p class="readout" id="readout" aria-live="polite"></p>
+      <details><summary>Voir en tableau</summary><div id="table"></div></details>
+    </div>
+  </section>
+
+  <section id="view-ajout" class="view" hidden>
+    <h2 id="formTitle">Nouvelle recharge</h2>
+    <form id="form" class="panel" novalidate autocomplete="off">
+      <label for="date">Date</label>
+      <input id="date" type="date" required>
+
+      <fieldset>
+        <legend>Lieu de recharge</legend>
+        <div class="chips">
+          <label><input type="radio" name="type" value="Maison" checked><span>Maison</span></label>
+          <label><input type="radio" name="type" value="Borne rapide"><span>Borne rapide</span></label>
+          <label><input type="radio" name="type" value="Borne publique"><span>Borne publique</span></label>
+        </div>
+      </fieldset>
+
+      <label for="kwh">Quantité rechargée (kWh)</label>
+      <input id="kwh" inputmode="decimal" placeholder="35,4">
+      <label for="price">Tarif (€ par kWh)</label>
+      <input id="price" inputmode="decimal" placeholder="0,2016">
+      <label for="cost">Total facturé (€)</label>
+      <input id="cost" inputmode="decimal" placeholder="Calculé automatiquement">
+      <p class="hint" id="hint" role="status"></p>
+
+      <button class="primary" type="submit" id="save">Enregistrer la recharge</button>
+      <button class="ghost" type="button" id="cancel" hidden>Annuler la modification</button>
+    </form>
+  </section>
+
+  <section id="view-historique" class="view" hidden>
+    <h2>Historique</h2>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <section id="view-reglages" class="view" hidden>
+    <h2>Réglages</h2>
+    <form id="settings" class="panel" novalidate autocomplete="off">
+      <h3>Google Sheets</h3>
+      <label for="url">Adresse du script (se termine par /exec)</label>
+      <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="token">Code secret (le même que dans le script)</label>
+      <input id="token" type="password">
+      <h3>Tarifs proposés dans le formulaire</h3>
+      <label for="pHome">Maison (€ par kWh)</label>
+      <input id="pHome" inputmode="decimal">
+      <label for="pFast">Borne rapide (€ par kWh)</label>
+      <input id="pFast" inputmode="decimal">
+      <label for="pPublic">Borne publique (€ par kWh)</label>
+      <input id="pPublic" inputmode="decimal">
+      <button class="primary" type="submit">Enregistrer les réglages</button>
+      <p class="hint" id="syncInfo" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button type="button" data-view="bilan">Bilan</button>
+  <button type="button" data-view="ajout" class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 10-13h-6z"/></svg>Ajouter</button>
+  <button type="button" data-view="historique">Historique</button>
+  <button type="button" data-view="reglages">Réglages</button>
+</nav>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
