@@ -28,11 +28,14 @@ Au choix, avec le contenu du dossier `recharge-ve` :
 - iPhone (Safari) : bouton Partager > **Sur l'écran d'accueil**.
 
 Ouvrez l'application installée > **Réglages** : collez l'adresse `/exec`, saisissez le code secret,
-indiquez vos tarifs habituels et enregistrez. Le bouton en haut doit afficher « Classeur à jour ».
+vérifiez les tarifs Tempo et ceux des bornes et enregistrez. Le bouton en haut doit afficher « Classeur à jour ».
 
 ## Bon à savoir
 
+- Maison : le tarif vient de l'heure de début (heures pleines de 6 h à 22 h) et de la couleur Tempo. Avant 6 h, choisissez la couleur de la veille.
+- Une recharge à cheval sur les deux plages est comptée au tarif de l'heure de début : corrigez le total si besoin.
+
 - Sans réseau, les saisies restent sur le téléphone et partent à la reconnexion (à l'ouverture de l'application).
 - Le classeur fait foi : une ligne ajoutée ou corrigée à la main apparaît dans l'application.
-- Colonnes : A Date, B kWh, C €/kWh, D Chargeur, E Coût total, F ID (ajoutée par le script, ne pas modifier).
+- Colonnes : A Date, B kWh, C €/kWh, D Chargeur, E Coût total, F ID, G Heure de début, H Couleur Tempo (F à H sont ajoutées par le script).
 - Après une modification du script : **Déployer > Gérer les déploiements > Modifier > Nouvelle version**.

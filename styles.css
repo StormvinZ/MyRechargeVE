@@ -64,6 +64,9 @@ input:not([type=radio]){width:100%;min-height:48px;border:2px solid var(--line);
 .chips label:nth-child(2) input:checked+span{background:var(--fast);border-color:var(--fast);color:#14235c}
 .chips label:nth-child(3) input:checked+span{background:var(--public);border-color:var(--public);color:#fff}
 .chips input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.chips.colors label:nth-child(1) input:checked+span{background:#2453ff;border-color:#2453ff;color:#fff}
+.chips.colors label:nth-child(2) input:checked+span{background:#fff;border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink);color:var(--ink);font-weight:700}
+.chips.colors label:nth-child(3) input:checked+span{background:#c81e1e;border-color:#c81e1e;color:#fff}
 .primary,.ghost{width:100%;min-height:52px;border-radius:99px;margin-top:18px;font-weight:600}
 .primary{background:var(--volt);border:2px solid var(--ink)}
 .ghost{background:none;border:2px solid var(--line);margin-top:8px}

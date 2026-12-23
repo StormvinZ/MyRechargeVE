@@ -63,6 +63,20 @@
         </div>
       </fieldset>
 
+      <div id="tempo">
+        <label for="start">Heure de début</label>
+        <input id="start" type="time">
+        <fieldset>
+          <legend>Couleur du jour Tempo</legend>
+          <div class="chips colors">
+            <label><input type="radio" name="color" value="Bleu"><span>Bleu</span></label>
+            <label><input type="radio" name="color" value="Blanc"><span>Blanc</span></label>
+            <label><input type="radio" name="color" value="Rouge"><span>Rouge</span></label>
+          </div>
+        </fieldset>
+        <p class="hint" id="rate" role="status"></p>
+      </div>
+
       <label for="kwh">Quantité rechargée (kWh)</label>
       <input id="kwh" inputmode="decimal" placeholder="35,4">
       <label for="price">Tarif (€ par kWh)</label>
@@ -89,9 +103,21 @@
       <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
       <label for="token">Code secret (le même que dans le script)</label>
       <input id="token" type="password">
-      <h3>Tarifs proposés dans le formulaire</h3>
-      <label for="pHome">Maison (€ par kWh)</label>
-      <input id="pHome" inputmode="decimal">
+      <h3>Maison : tarifs EDF Tempo TTC</h3>
+      <p class="hint">Grille du 1er août 2026. Modifiez-la quand EDF change ses prix.</p>
+      <label for="tBleuHC">Jour bleu, heures creuses (€ par kWh)</label>
+      <input id="tBleuHC" inputmode="decimal">
+      <label for="tBleuHP">Jour bleu, heures pleines (€ par kWh)</label>
+      <input id="tBleuHP" inputmode="decimal">
+      <label for="tBlancHC">Jour blanc, heures creuses (€ par kWh)</label>
+      <input id="tBlancHC" inputmode="decimal">
+      <label for="tBlancHP">Jour blanc, heures pleines (€ par kWh)</label>
+      <input id="tBlancHP" inputmode="decimal">
+      <label for="tRougeHC">Jour rouge, heures creuses (€ par kWh)</label>
+      <input id="tRougeHC" inputmode="decimal">
+      <label for="tRougeHP">Jour rouge, heures pleines (€ par kWh)</label>
+      <input id="tRougeHP" inputmode="decimal">
+      <h3>Tarifs habituels aux bornes</h3>
       <label for="pFast">Borne rapide (€ par kWh)</label>
       <input id="pFast" inputmode="decimal">
       <label for="pPublic">Borne publique (€ par kWh)</label>

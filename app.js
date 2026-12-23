@@ -22,6 +22,13 @@ const toNumber = s => { const t = String(s).replace(/\s/g, '').replace(',', '.')
 const typeOf = c => /maison|domicile/i.test(c.charger) ? 'Maison' : /rapide/i.test(c.charger) ? 'Rapide' : 'Publique';
 const sum = (list, k) => list.reduce((a, c) => a + c[k], 0);
 
+/* ---------- EDF Tempo : heures pleines de 6 h à 22 h ---------- */
+const TEMPO = { BleuHC: .1356, BleuHP: .1654, BlancHC: .1536, BlancHP: .1921, RougeHC: .1615, RougeHP: .7295 };
+const tempoGrid = () => ({ ...TEMPO, ...state.settings.tempo });
+const slot = time => time >= '06:00' && time < '22:00' ? 'HP' : 'HC';
+const slotName = time => slot(time) === 'HP' ? 'heures pleines' : 'heures creuses';
+const colorInput = () => document.querySelector('[name=color]:checked');
+
 /* ---------- périodes ---------- */
 let period = 'month';
 let cursor = new Date();
@@ -150,7 +157,7 @@ function renderList() {
   const items = [...state.charges].sort((a, b) => b.date.localeCompare(a.date));
   $('list').innerHTML = items.map(c => `<li data-id="${esc(c.id)}">
       <i class="dot ${typeOf(c)}"></i><span>${fmt(parse(c.date), { day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${euro.format(c.cost)}</b>
-      <small>${esc(c.charger)}, ${num(c.kwh, 2)} kWh à ${num(c.price, 4)} €</small>
+      <small>${esc(c.charger)}, ${num(c.kwh, 2)} kWh à ${num(c.price, 4)} €${c.color ? `<br>Jour ${esc(c.color.toLowerCase())}, début ${esc(c.start)} (${slotName(c.start)})` : ''}</small>
       <div class="actions"><button type="button" data-act="edit">Modifier</button><button type="button" data-act="del">Supprimer</button></div>
     </li>`).join('') || '<li class="empty">Aucune recharge pour l’instant. Touchez « Ajouter » pour saisir la première.</li>';
 }
@@ -174,8 +181,14 @@ function resetForm() {
   applyDefaultPrice();
 }
 function applyDefaultPrice() {
+  const home = selectedType() === 'Maison';
+  $('tempo').hidden = !home;
+  const start = $('start').value, color = colorInput()?.value;
+  $('rate').textContent = !start || !color ? 'Indiquez l’heure et la couleur pour calculer le tarif.'
+    : `Jour ${color.toLowerCase()}, ${slotName(start)} : ${num(tempoGrid()[color + slot(start)], 4)} € par kWh.`;
+  if (start && start < '06:00') $('rate').textContent += ' Avant 6 h, c’est la couleur de la veille qui s’applique.';
   if (manual.price || manual.cost || editing) return;
-  const p = state.settings.prices[selectedType()];
+  const p = home ? (start && color ? tempoGrid()[color + slot(start)] : 0) : state.settings.prices[selectedType()];
   $('price').value = p ? inputValue(p, 4) : '';
   compute('price');
 }
@@ -190,15 +203,28 @@ function compute(changed) {
 $('kwh').addEventListener('input', () => compute('kwh'));
 $('price').addEventListener('input', () => { manual.price = $('price').value !== ''; compute('price'); });
 $('cost').addEventListener('input', () => { manual.cost = $('cost').value !== ''; compute('cost'); });
-document.querySelectorAll('[name=type]').forEach(r => r.addEventListener('change', applyDefaultPrice));
+document.querySelectorAll('[name=type]').forEach(r => r.addEventListener('change', () => { manual = { price: false, cost: false }; applyDefaultPrice(); }));
+// Changer l'heure ou la couleur recalcule le tarif, y compris pendant une modification
+function tempoChanged() {
+  const id = editing;
+  manual = { price: false, cost: false }; editing = null;
+  applyDefaultPrice(); editing = id;
+}
+$('start').addEventListener('input', tempoChanged);
+document.querySelectorAll('[name=color]').forEach(r => r.addEventListener('change', tempoChanged));
 
 $('form').addEventListener('submit', e => {
   e.preventDefault();
   const date = $('date').value, kwh = toNumber($('kwh').value), price = toNumber($('price').value), cost = toNumber($('cost').value);
   if (!date) return void ($('hint').textContent = 'Choisissez la date de la recharge.');
+  const home = selectedType() === 'Maison';
+  const start = home ? $('start').value : '', color = home ? colorInput()?.value || '' : '';
+  // Les anciennes saisies sans heure ni couleur restent modifiables telles quelles
+  const legacy = editing && !state.charges.find(c => c.id === editing)?.color && !start && !color;
+  if (home && !legacy && (!start || !color)) return void ($('hint').textContent = 'Indiquez l’heure de début et la couleur Tempo.');
   if (!(kwh > 0)) return void ($('hint').textContent = 'Saisissez la quantité rechargée, par exemple 35,4.');
   if (!(price >= 0) || !(cost >= 0)) return void ($('hint').textContent = 'Saisissez le tarif au kWh ou le total facturé (0 si la recharge était gratuite).');
-  const charge = { id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), date, kwh, price, charger: selectedType(), cost };
+  const charge = { id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), date, kwh, price, charger: selectedType(), cost, start, color };
   state.charges = state.charges.filter(c => c.id !== charge.id).concat(charge);
   state.pending.push({ type: 'upsert', charge });
   persist();
@@ -222,6 +248,8 @@ $('list').addEventListener('click', e => {
     editing = c.id;
     manual = { price: true, cost: true };
     $('date').value = c.date;
+    $('start').value = c.start || '';
+    document.querySelectorAll('[name=color]').forEach(r => r.checked = r.value === c.color);
     document.querySelector(`[name=type][value="${TYPES.find(t => t[0] === typeOf(c))[1]}"]`).checked = true;
     $('kwh').value = inputValue(c.kwh, 3);
     $('price').value = inputValue(c.price, 4);
@@ -229,6 +257,7 @@ $('list').addEventListener('click', e => {
     $('formTitle').textContent = 'Modifier la recharge';
     $('save').textContent = 'Enregistrer la modification';
     $('cancel').hidden = false;
+    applyDefaultPrice();
     go('ajout');
   }
 });
@@ -275,10 +304,11 @@ function renderSync() {
 }
 
 /* ---------- réglages et navigation ---------- */
-const PRICE_FIELDS = { pHome: 'Maison', pFast: 'Borne rapide', pPublic: 'Borne publique' };
+const PRICE_FIELDS = { pFast: 'Borne rapide', pPublic: 'Borne publique' };
 function fillSettings() {
   $('url').value = state.settings.url;
   $('token').value = state.settings.token;
+  for (const [k, v] of Object.entries(tempoGrid())) $('t' + k).value = inputValue(v, 4);
   for (const [id, k] of Object.entries(PRICE_FIELDS)) $(id).value = state.settings.prices[k] ? inputValue(state.settings.prices[k], 4) : '';
 }
 $('settings').addEventListener('submit', e => {
@@ -288,7 +318,8 @@ $('settings').addEventListener('submit', e => {
   state.settings.url = url;
   state.settings.token = $('token').value.trim();
   for (const [id, k] of Object.entries(PRICE_FIELDS)) state.settings.prices[k] = toNumber($(id).value) || 0;
-  persist(); toast('Réglages enregistrés'); syncError = ''; resetForm(); sync();
+  state.settings.tempo = Object.fromEntries(Object.keys(TEMPO).map(k => { const v = toNumber($('t' + k).value); return [k, v > 0 ? v : TEMPO[k]]; }));
+  persist(); fillSettings(); toast('Réglages enregistrés'); syncError = ''; resetForm(); sync();
 });
 
 function go(view) {
