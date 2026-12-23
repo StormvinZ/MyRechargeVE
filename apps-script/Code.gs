@@ -8,7 +8,7 @@ function doGet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   return ContentService.createTextOutput([
     'Script en ligne.',
-    'Code secret : ' + (CODE_SECRET === 'CHANGEZ-MOI' ? 'À CHOISIR' : 'défini'),
+    'Code secret : ' + (CODE_SECRET === 'CHANGEZ' + '-MOI' ? 'À CHOISIR' : 'défini'),
     'Classeur : ' + (ss ? 'relié' : 'NON RELIÉ (créez le script depuis le classeur : Extensions > Apps Script)'),
     'Onglet « ' + FEUILLE + ' » : ' + (ss && ss.getSheetByName(FEUILLE) ? 'trouvé' : 'INTROUVABLE')
   ].join('\n'));
@@ -18,7 +18,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const req = JSON.parse(e.postData.contents);
-    if (CODE_SECRET === 'CHANGEZ-MOI') throw new Error('Choisissez d’abord un code secret dans le script, puis redéployez.');
+    if (CODE_SECRET === 'CHANGEZ' + '-MOI') throw new Error('Choisissez d’abord un code secret dans le script, puis redéployez.');
     if (req.token !== CODE_SECRET) throw new Error('Code secret incorrect.');
     lock.waitLock(20000);
 
