@@ -6,11 +6,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Outfit,system-ui,sans-serif;
   padding-bottom:calc(96px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;
-  padding:calc(14px + env(safe-area-inset-top)) max(16px,calc((100vw - 560px)/2)) 14px}
+  padding:calc(14px + env(safe-area-inset-top)) max(14px,calc((100vw - 744px)/2)) 14px}
 h1{font-size:1.25rem;margin:0;font-weight:600}
 h2{font-size:1.15rem;margin:0 0 10px}
+#view-ajout>h2,#view-historique>h2,#view-reglages>h2{padding-inline:8px}
 h3{font-size:1rem;margin:18px 0 0}
-main{max-width:592px;margin:auto;padding:16px}
+main{max-width:760px;margin:auto;padding:12px 6px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -23,7 +24,7 @@ button{cursor:pointer;touch-action:manipulation}
 .periods b{display:block;font-size:1.1rem;color:var(--ink);white-space:nowrap}
 .periods button[aria-pressed=true]{background:var(--blue);color:#fff}
 .periods button[aria-pressed=true] b{color:#fff}
-.stage{background:var(--blue);color:#fff;border-radius:0 0 28px 28px;padding:14px 18px 20px;text-align:center}
+.stage{background:var(--blue);color:#fff;border-radius:0 0 22px 22px;padding:12px 10px 16px;text-align:center}
 .stepper{display:flex;justify-content:space-between;align-items:center}
 .stepper button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:1.6rem;line-height:1}
 .stepper strong{font-weight:500}
@@ -42,7 +43,7 @@ button{cursor:pointer;touch-action:manipulation}
 .facts div{background:var(--card);padding:12px 14px}
 .facts dt{color:var(--muted);font-size:.85rem}
 .facts dd{margin:2px 0 0;font-size:1.3rem;font-weight:600}
-.panel{background:var(--card);border-radius:18px;padding:16px}
+.panel{background:var(--card);border-radius:16px;padding:12px 10px}
 #chart svg{width:100%;display:block}
 #chart text{fill:var(--muted);font-size:11px}
 #chart .hit{fill:transparent;cursor:pointer}
