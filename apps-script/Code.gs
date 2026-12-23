@@ -18,10 +18,10 @@ function doPost(e) {
     if (titre === '') sh.getRange('F1').setValue('ID');
     else if (titre !== 'ID') throw new Error('La colonne F est déjà utilisée. Libérez-la : elle sert à identifier les recharges.');
 
-    [['G1', 'Heure début'], ['H1', 'Couleur Tempo']].forEach(function (t) {
+    [['G1', 'Heure début'], ['H1', 'Couleur Tempo'], ['I1', 'Opérateur']].forEach(function (t) {
       const v = String(sh.getRange(t[0]).getValue());
       if (v === '') sh.getRange(t[0]).setValue(t[1]);
-      else if (v !== t[1]) throw new Error('La cellule ' + t[0] + ' est déjà utilisée. Libérez les colonnes G et H.');
+      else if (v !== t[1]) throw new Error('La cellule ' + t[0] + ' est déjà utilisée. Libérez les colonnes G à I.');
     });
 
     const tz = ss.getSpreadsheetTimeZone();
@@ -55,6 +55,8 @@ function appliquer(sh, tz, op) {
   const couleur = ['Bleu', 'Blanc', 'Rouge'].indexOf(c.color) >= 0 ? c.color : '';
   sh.getRange(r, 7).setNumberFormat('@'); // garde l'heure en texte
   sh.getRange(r, 7, 1, 2).setValues([[heure, couleur]]);
+  const operateur = String(c.operator || '').replace(/^[=+\-@\s]+/, '').slice(0, 40);
+  sh.getRange(r, 9).setNumberFormat('@').setValue(operateur);
   sh.getRange(r, 1, 1, 6).setValues([[
     Utilities.parseDate(c.date + ' 12:00', tz, 'yyyy-MM-dd HH:mm'),
     Number(c.kwh), Number(c.price), lieu, Number(c.cost), id
@@ -70,7 +72,7 @@ function lire(sh, tz) {
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
   const charges = [];
-  const tempo = sh.getRange(2, 7, n, 2).getDisplayValues();
+  const tempo = sh.getRange(2, 7, n, 3).getDisplayValues();
   const vus = {};
   sh.getRange(2, 1, n, 6).getValues().forEach(function (v, i) {
     const date = dateIso(v[0], tz);
@@ -88,7 +90,7 @@ function lire(sh, tz) {
     vus[id] = true;
     const h = String(tempo[i][0]).match(/^(\d{1,2}):(\d{2})/);
     charges.push({ id: id, date: date, kwh: kwh, price: price, charger: String(v[3] || 'Maison'), cost: cost,
-      start: h ? ('0' + h[1]).slice(-2) + ':' + h[2] : '', color: String(tempo[i][1]) });
+      start: h ? ('0' + h[1]).slice(-2) + ':' + h[2] : '', color: String(tempo[i][1]), operator: String(tempo[i][2]) });
   });
   return charges;
 }

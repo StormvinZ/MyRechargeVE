@@ -55,7 +55,8 @@ th:first-child,td:first-child{text-align:left}
 
 label,legend{display:block;margin:14px 0 4px;font-weight:500}
 fieldset{border:0;margin:0;padding:0}
-input:not([type=radio]){width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;-webkit-appearance:none;appearance:none}
+input:not([type=radio]),select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;-webkit-appearance:none;appearance:none}
+select{-webkit-appearance:menulist!important;appearance:menulist!important}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .chips label{margin:0;position:relative}
 .chips input{position:absolute;opacity:0}

@@ -157,7 +157,7 @@ function renderList() {
   const items = [...state.charges].sort((a, b) => b.date.localeCompare(a.date));
   $('list').innerHTML = items.map(c => `<li data-id="${esc(c.id)}">
       <i class="dot ${typeOf(c)}"></i><span>${fmt(parse(c.date), { day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${euro.format(c.cost)}</b>
-      <small>${esc(c.charger)}, ${num(c.kwh, 2)} kWh à ${num(c.price, 4)} €${c.color ? `<br>Jour ${esc(c.color.toLowerCase())}, début ${esc(c.start)} (${slotName(c.start)})` : ''}</small>
+      <small>${esc(c.charger)}${c.operator ? ` ${esc(c.operator)}` : ''}, ${num(c.kwh, 2)} kWh à ${num(c.price, 4)} €${c.color ? `<br>Jour ${esc(c.color.toLowerCase())}, début ${esc(c.start)} (${slotName(c.start)})` : ''}</small>
       <div class="actions"><button type="button" data-act="edit">Modifier</button><button type="button" data-act="del">Supprimer</button></div>
     </li>`).join('') || '<li class="empty">Aucune recharge pour l’instant. Touchez « Ajouter » pour saisir la première.</li>';
 }
@@ -183,6 +183,8 @@ function resetForm() {
 function applyDefaultPrice() {
   const home = selectedType() === 'Maison';
   $('tempo').hidden = !home;
+  $('network').hidden = home;
+  $('otherBox').hidden = $('operator').value !== 'Autre';
   const start = $('start').value, color = colorInput()?.value;
   $('rate').textContent = !start || !color ? 'Indiquez l’heure et la couleur pour calculer le tarif.'
     : `Jour ${color.toLowerCase()}, ${slotName(start)} : ${num(tempoGrid()[color + slot(start)], 4)} € par kWh.`;
@@ -210,6 +212,7 @@ function tempoChanged() {
   manual = { price: false, cost: false }; editing = null;
   applyDefaultPrice(); editing = id;
 }
+$('operator').addEventListener('change', () => { $('otherBox').hidden = $('operator').value !== 'Autre'; });
 $('start').addEventListener('input', tempoChanged);
 document.querySelectorAll('[name=color]').forEach(r => r.addEventListener('change', tempoChanged));
 
@@ -222,9 +225,10 @@ $('form').addEventListener('submit', e => {
   // Les anciennes saisies sans heure ni couleur restent modifiables telles quelles
   const legacy = editing && !state.charges.find(c => c.id === editing)?.color && !start && !color;
   if (home && !legacy && (!start || !color)) return void ($('hint').textContent = 'Indiquez l’heure de début et la couleur Tempo.');
+  const operator = home ? '' : $('operator').value === 'Autre' ? $('other').value.trim() || 'Autre' : $('operator').value;
   if (!(kwh > 0)) return void ($('hint').textContent = 'Saisissez la quantité rechargée, par exemple 35,4.');
   if (!(price >= 0) || !(cost >= 0)) return void ($('hint').textContent = 'Saisissez le tarif au kWh ou le total facturé (0 si la recharge était gratuite).');
-  const charge = { id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), date, kwh, price, charger: selectedType(), cost, start, color };
+  const charge = { id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), date, kwh, price, charger: selectedType(), cost, start, color, operator };
   state.charges = state.charges.filter(c => c.id !== charge.id).concat(charge);
   state.pending.push({ type: 'upsert', charge });
   persist();
@@ -249,6 +253,9 @@ $('list').addEventListener('click', e => {
     manual = { price: true, cost: true };
     $('date').value = c.date;
     $('start').value = c.start || '';
+    const known = [...$('operator').options].some(o => o.value === (c.operator || ''));
+    $('operator').value = known ? c.operator || '' : 'Autre';
+    $('other').value = known ? '' : c.operator;
     document.querySelectorAll('[name=color]').forEach(r => r.checked = r.value === c.color);
     document.querySelector(`[name=type][value="${TYPES.find(t => t[0] === typeOf(c))[1]}"]`).checked = true;
     $('kwh').value = inputValue(c.kwh, 3);

@@ -37,5 +37,5 @@ vérifiez les tarifs Tempo et ceux des bornes et enregistrez. Le bouton en haut 
 
 - Sans réseau, les saisies restent sur le téléphone et partent à la reconnexion (à l'ouverture de l'application).
 - Le classeur fait foi : une ligne ajoutée ou corrigée à la main apparaît dans l'application.
-- Colonnes : A Date, B kWh, C €/kWh, D Chargeur, E Coût total, F ID, G Heure de début, H Couleur Tempo (F à H sont ajoutées par le script).
+- Colonnes : A Date, B kWh, C €/kWh, D Chargeur, E Coût total, F ID, G Heure de début, H Couleur Tempo, I Opérateur (F à I sont ajoutées par le script).
 - Après une modification du script : **Déployer > Gérer les déploiements > Modifier > Nouvelle version**.
