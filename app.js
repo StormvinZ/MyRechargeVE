@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'recharges-ve-v1';
-const TYPES = [['Maison', 'Maison', '#0a9f6b'], ['Rapide', 'Borne rapide', '#e8710a'], ['Publique', 'Borne publique', '#6b4bd8']];
+const TYPES = [['Maison', 'Maison', '#0b6fe0'], ['Rapide', 'Borne rapide', '#e8710a'], ['Publique', 'Borne publique', '#0a9f6b']];
 
 let state = { charges: [], pending: [], settings: { url: '', token: '', prices: {} } };
 try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* stockage indisponible */ }
@@ -122,7 +122,7 @@ function renderChart(list) {
   let svg = '';
   for (let v = 0; v <= max; v += tick) {
     const y = B - v / max * plot;
-    svg += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#d5def5"/><text x="${L - 4}" y="${y + 4}" text-anchor="end">${num(v)} €</text>`;
+    svg += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#cfe0f5"/><text x="${L - 4}" y="${y + 4}" text-anchor="end">${num(v)} €</text>`;
   }
   months.forEach((values, m) => {
     let y = B;
