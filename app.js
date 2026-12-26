@@ -21,6 +21,7 @@ function migrate() {
     s.tariff = changed ? { id: base.id, since: base.since, prices: old } : { id: base.id };
   }
   delete s.tempo; delete s.prices;
+  if (![3, 6, 9, 12, 15, 18, 24, 30, 36].includes(s.kva)) delete s.kva;
   if (s.tariff?.prices && !Object.values(s.tariff.prices).every(v => Number.isFinite(v) && v > 0)) delete s.tariff.prices;
   if (s.hours && !(Array.isArray(s.hours) && s.hours.length === 2 && s.hours.every(p => Array.isArray(p) && p.every(time)))) delete s.hours;
 }
@@ -45,9 +46,14 @@ const DEFAULT_HOURS = [['22:00', '06:00'], ['', '']];
 
 const findOffer = id => CATALOG.find(o => o.id === id) || CATALOG.find(o => o.id === 'edf-tempo');
 // Grille la plus récente : celle livrée avec l'application ou celle relevée auprès de la CRE
-function officialGrid(id) {
+const POWERS = [3, 6, 9, 12, 15, 18, 24, 30, 36];
+const power = () => state.settings.kva || 6;
+// Seule l'option Base a un prix du kWh qui dépend de la puissance
+const gridPower = (offer, kva) => offer.option === 'base' ? kva : 6;
+function officialGrid(id, kva = power()) {
   const o = findOffer(id), live = state.live?.[o.id];
-  return live && live.since >= o.since ? live : { since: o.since, prices: o.prices };
+  if (live && live.since >= o.since && (live.kva || 6) === gridPower(o, kva)) return live;
+  return { since: o.since, prices: kva >= 9 && o.high ? o.high : o.prices };
 }
 // Les prix corrigés à la main restent jusqu'à la publication d'une grille plus récente
 function currentTariff() {
@@ -78,7 +84,8 @@ function checkpoint(now = new Date()) {
 }
 let checking = false;
 async function creGrid(offer) {
-  const res = await fetch(`https://tabular-api.data.gouv.fr/api/resources/${offer.cre}/data/?P_SOUSCRITE__exact=6&page_size=50`, { signal: AbortSignal.timeout(15000) });
+  const kva = gridPower(offer, power());
+  const res = await fetch(`https://tabular-api.data.gouv.fr/api/resources/${offer.cre}/data/?P_SOUSCRITE__exact=${kva}&page_size=50`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error('CRE indisponible');
   const rows = (await res.json()).data;
   const row = rows.find(r => !r.DATE_FIN);
@@ -92,7 +99,7 @@ async function creGrid(offer) {
     if (!(v > .03 && v < 2)) throw new Error('Donnée CRE inattendue');
     return [k, v];
   }));
-  return { since: iso(next), prices };
+  return { since: iso(next), prices, kva };
 }
 async function checkTariffs(force) {
   const last = state.checkedAt || '';
@@ -100,12 +107,14 @@ async function checkTariffs(force) {
   if (checking || (!force && last >= checkpoint() && last > week)) return showTariffInfo();
   checking = true; showTariffInfo('Vérification en cours…');
   let failed = false;
+  const kva = power();
   const before = currentTariff().since;
   for (const offer of CATALOG.filter(o => o.cre)) {
     try { (state.live ||= {})[offer.id] = await creGrid(offer); }
     catch (e) { failed = true; }
   }
   checking = false;
+  if (power() !== kva) return checkTariffs(true);
   if (!failed) { state.checkedAt = iso(new Date()); persist(); }
   if (currentTariff().since > before) { toast('Nouveaux tarifs appliqués'); fillPower(); applyDefaultPrice(); }
   showTariffInfo(failed ? 'Vérification en ligne impossible pour le moment. Les derniers tarifs connus restent utilisés.' : '');
@@ -122,7 +131,8 @@ function showTariffInfo(message) {
   }
   $('tariffInfo').textContent = text;
   $('offerInfo').textContent = offer.supplier === 'Autre fournisseur' ? 'Saisissez les prix TTC de votre contrat.'
-    : `Grille du ${day(since)}${custom ? ', corrigée par vous' : ''}. Prix TTC pour un compteur 6 kVA.`;
+    : `Grille du ${day(since)}${custom ? ', corrigée par vous' : ''}. Prix TTC pour un compteur ${power()} kVA.`
+      + (!offer.cre && power() !== 6 ? ' Prix relevés pour 6 kVA : vérifiez-les sur votre contrat.' : '');
 }
 
 /* ---------- périodes ---------- */
@@ -451,13 +461,15 @@ function fillOffers(id) {
   $('supplier').value = chosen.supplier;
   $('offer').innerHTML = CATALOG.filter(o => o.supplier === chosen.supplier).map(o => option(o.id, o.name)).join('');
   $('offer').value = chosen.id;
-  const current = currentTariff();
-  const offer = findOffer(chosen.id), prices = current.offer.id === offer.id ? current.prices : officialGrid(offer.id).prices;
+  const current = currentTariff(), kva = Number($('kva').value) || power();
+  const offer = findOffer(chosen.id), prices = current.offer.id === offer.id && kva === power() ? current.prices : officialGrid(offer.id, kva).prices;
   $('prices').innerHTML = Object.keys(offer.prices).map(k =>
     `<label for="t${k}">${PRICE_LABELS[k]} (€ par kWh)</label><input id="t${k}" inputmode="decimal" value="${prices[k] ? inputValue(prices[k], 4) : ''}">`).join('');
   $('hoursBox').hidden = offer.option !== 'hphc';
 }
 function fillPower() {
+  $('kva').innerHTML = POWERS.map(v => option(v, `${v} kVA`)).join('');
+  $('kva').value = power();
   fillOffers(state.settings.tariff?.id);
   offPeak().forEach(([a, b], i) => { $(`hc${i + 1}a`).value = a; $(`hc${i + 1}b`).value = b; });
   showTariffInfo();
@@ -469,6 +481,7 @@ function fillSettings() {
 }
 $('supplier').addEventListener('change', () => fillOffers(CATALOG.find(o => o.supplier === $('supplier').value).id));
 $('offer').addEventListener('change', () => fillOffers($('offer').value));
+$('kva').addEventListener('change', () => fillOffers($('offer').value));
 $('settings').addEventListener('submit', e => {
   e.preventDefault();
   const url = $('url').value.trim();
@@ -479,13 +492,16 @@ $('settings').addEventListener('submit', e => {
 });
 $('power').addEventListener('submit', e => {
   e.preventDefault();
-  const offer = findOffer($('offer').value), grid = officialGrid(offer.id);
+  const kva = Number($('kva').value), previous = power();
+  const offer = findOffer($('offer').value), grid = officialGrid(offer.id, kva);
   const prices = Object.fromEntries(Object.keys(offer.prices).map(k => [k, toNumber($('t' + k).value)]));
   if (!Object.values(prices).every(v => v > 0)) return void ($('tariffInfo').textContent = 'Renseignez tous les prix du kWh.');
   const changed = Object.keys(prices).some(k => Math.abs(prices[k] - grid.prices[k]) > 1e-6);
   state.settings.tariff = changed ? { id: offer.id, since: grid.since, prices } : { id: offer.id };
   state.settings.hours = [1, 2].map(i => [$(`hc${i}a`).value, $(`hc${i}b`).value]);
+  state.settings.kva = kva;
   persist(); fillPower(); resetForm(); toast('Offre enregistrée');
+  if (kva !== previous) checkTariffs(true);
 });
 $('checkNow').addEventListener('click', () => checkTariffs(true));
 
@@ -550,7 +566,7 @@ $('importFile').addEventListener('change', async () => {
   const ids = new Set(state.charges.map(c => c.id));
   state.charges = state.charges.concat(charges.filter(c => !ids.has(c.id)));
   state.pending = data.pending.filter(validOp).concat(state.pending);
-  state.settings = { url, token: String(s.token || ''), tariff: s.tariff, hours: s.hours, tempo: s.tempo };
+  state.settings = { url, token: String(s.token || ''), tariff: s.tariff, hours: s.hours, kva: s.kva, tempo: s.tempo };
   migrate();
   syncError = '';
   persist(); fillSettings(); resetForm(); render(); toast('Sauvegarde restaurée'); sync(true);

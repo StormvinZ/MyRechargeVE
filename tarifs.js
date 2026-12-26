@@ -1,9 +1,10 @@
 // Offres d'électricité : prix TTC du kWh en euros, compteur 6 kVA.
+// « high » = prix à partir de 9 kVA, quand il diffère (option Base au tarif réglementé).
 // Relevé le 26/12/2026. « since » = date de la grille relevée.
 // Les offres « cre » sont aussi vérifiées en ligne dans les données officielles de la CRE.
 const CATALOG_CHECKED = '2026-12-26';
 const CATALOG = [
-  { id: 'edf-base', supplier: 'EDF', name: 'Tarif Bleu, option Base', option: 'base', cre: 'c13d05e5-9e55-4d03-bf7e-042a2ade7e49', since: '2026-08-01', prices: { P: .2001 } },
+  { id: 'edf-base', supplier: 'EDF', name: 'Tarif Bleu, option Base', option: 'base', cre: 'c13d05e5-9e55-4d03-bf7e-042a2ade7e49', since: '2026-08-01', prices: { P: .2001 }, high: { P: .1985 } },
   { id: 'edf-hphc', supplier: 'EDF', name: 'Tarif Bleu, heures pleines / creuses', option: 'hphc', cre: 'f7303b3a-93c7-4242-813d-84919034c416', since: '2026-08-01', prices: { HC: .1589, HP: .2142 } },
   { id: 'edf-tempo', supplier: 'EDF', name: 'Tarif Bleu, Tempo', option: 'tempo', cre: '0c3d1d36-c412-4620-8566-e5cbb4fa2b5a', since: '2026-08-01', prices: { BleuHC: .1356, BleuHP: .1654, BlancHC: .1536, BlancHP: .1921, RougeHC: .1615, RougeHP: .7295 } },
   { id: 'edf-zen-base', supplier: 'EDF', name: 'Zen Online, Base', option: 'base', since: '2026-08-01', prices: { P: .1925 } },
