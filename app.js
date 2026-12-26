@@ -400,9 +400,12 @@ $('list').addEventListener('click', e => {
 /* ---------- synchronisation Google Sheets ---------- */
 let syncing = false, again = false, syncError = '';
 
-async function sync() {
+// Sans saisie à envoyer, ouverture, rafraîchissement et retour dans l'application ne relisent le classeur qu'après 5 minutes
+const SYNC_PAUSE = 5 * 60000;
+async function sync(force = false) {
   const { url, token } = state.settings;
-  if (!url) return renderSync();
+  const age = Date.now() - (state.syncedAt || 0);
+  if (!url || (!force && !state.pending.length && !syncError && age >= 0 && age < SYNC_PAUSE)) return renderSync();
   if (syncing) { again = true; return; }
   syncing = true; syncError = ''; renderSync();
   const ops = state.pending.slice();
@@ -420,6 +423,7 @@ async function sync() {
       if (op.type === 'upsert') charges.push(op.charge);
     }
     state.charges = charges;
+    state.syncedAt = Date.now();
     persist();
   } catch (err) {
     syncError = !navigator.onLine ? 'Hors ligne. Les saisies partiront au retour du réseau.'
@@ -471,7 +475,7 @@ $('settings').addEventListener('submit', e => {
   if (url && !SCRIPT_URL.test(url)) return void ($('syncInfo').textContent = 'L’adresse doit commencer par https://script.google.com/ et finir par /exec.');
   state.settings.url = url;
   state.settings.token = $('token').value.trim();
-  persist(); toast('Connexion enregistrée'); syncError = ''; renderSync(); sync();
+  persist(); toast('Connexion enregistrée'); syncError = ''; renderSync(); sync(true);
 });
 $('power').addEventListener('submit', e => {
   e.preventDefault();
@@ -510,8 +514,8 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => { period = b.dataset.period; renderDashboard(); }));
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
-$('syncBtn').addEventListener('click', () => { if (!state.settings.url || syncError) go('reglages'); sync(); });
-addEventListener('online', sync);
+$('syncBtn').addEventListener('click', () => { if (!state.settings.url || syncError) go('reglages'); sync(true); });
+addEventListener('online', () => sync());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); checkTariffs(); } });
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { state = JSON.parse(e.newValue); render(); } });
 
@@ -549,7 +553,7 @@ $('importFile').addEventListener('change', async () => {
   state.settings = { url, token: String(s.token || ''), tariff: s.tariff, hours: s.hours, tempo: s.tempo };
   migrate();
   syncError = '';
-  persist(); fillSettings(); resetForm(); render(); toast('Sauvegarde restaurée'); sync();
+  persist(); fillSettings(); resetForm(); render(); toast('Sauvegarde restaurée'); sync(true);
 });
 
 migrate(); fillSettings(); resetForm(); render(); go('bilan'); sync(); checkTariffs();
