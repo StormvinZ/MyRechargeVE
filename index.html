@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mes recharges</title>
+<title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=7">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Recharges">
-<link rel="stylesheet" href="styles.css?v=6">
+<meta name="apple-mobile-web-app-title" content="MyRechargeVE">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="top">
-  <h1><img src="icons/logo-192.png" alt="">Mes recharges</h1>
+  <h1><img src="icons/logo-192.png" alt="">MyRechargeVE</h1>
   <button id="syncBtn" class="sync" type="button">Sur cet appareil</button>
 </header>
 
@@ -63,10 +63,12 @@
         </div>
       </fieldset>
 
-      <div id="tempo">
-        <label for="start">Heure de début</label>
-        <input id="start" type="time">
-        <fieldset>
+      <div id="homeBox">
+        <div id="startBox">
+          <label for="start">Heure de début</label>
+          <input id="start" type="time">
+        </div>
+        <fieldset id="colorBox">
           <legend>Couleur du jour Tempo</legend>
           <div class="chips colors">
             <label><input type="radio" name="color" value="Bleu"><span>Bleu</span></label>
@@ -117,40 +119,56 @@
 
   <section id="view-historique" class="view" hidden>
     <h2>Historique</h2>
-    <ul id="list" class="list"></ul>
+    <div class="filters">
+      <label>Année<select id="fYear"></select></label>
+      <label>Lieu<select id="fType">
+        <option value="">Tous</option>
+        <option value="Maison">Maison</option>
+        <option value="Rapide">Borne rapide</option>
+        <option value="Publique">Borne publique</option>
+      </select></label>
+      <label>Opérateur<select id="fOp"></select></label>
+    </div>
+    <p class="hint" id="fSummary" role="status"></p>
+    <div id="list"></div>
   </section>
 
   <section id="view-reglages" class="view" hidden>
     <h2>Réglages</h2>
-    <form id="settings" class="panel" novalidate autocomplete="off">
-      <h3>Google Sheets</h3>
+    <form id="settings" class="panel section sheet" novalidate autocomplete="off">
+      <div class="head">
+        <h3>Configuration du classeur Google Sheets</h3>
+        <button type="button" class="helpBtn" id="helpBtn" aria-haspopup="dialog">Aide</button>
+      </div>
       <label for="url">Adresse du script (se termine par /exec)</label>
       <input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
       <label for="token">Code secret (le même que dans le script)</label>
       <input id="token" type="password" autocomplete="new-password">
       <label class="check"><input id="showToken" type="checkbox"> Afficher le code</label>
-      <h3>Maison : tarifs EDF Tempo TTC</h3>
-      <p class="hint">Grille du 1er août 2026. Modifiez-la quand EDF change ses prix.</p>
-      <label for="tBleuHC">Jour bleu, heures creuses (€ par kWh)</label>
-      <input id="tBleuHC" inputmode="decimal">
-      <label for="tBleuHP">Jour bleu, heures pleines (€ par kWh)</label>
-      <input id="tBleuHP" inputmode="decimal">
-      <label for="tBlancHC">Jour blanc, heures creuses (€ par kWh)</label>
-      <input id="tBlancHC" inputmode="decimal">
-      <label for="tBlancHP">Jour blanc, heures pleines (€ par kWh)</label>
-      <input id="tBlancHP" inputmode="decimal">
-      <label for="tRougeHC">Jour rouge, heures creuses (€ par kWh)</label>
-      <input id="tRougeHC" inputmode="decimal">
-      <label for="tRougeHP">Jour rouge, heures pleines (€ par kWh)</label>
-      <input id="tRougeHP" inputmode="decimal">
-      <h3>Tarifs habituels aux bornes</h3>
-      <label for="pFast">Borne rapide (€ par kWh)</label>
-      <input id="pFast" inputmode="decimal">
-      <label for="pPublic">Borne publique (€ par kWh)</label>
-      <input id="pPublic" inputmode="decimal">
-      <button class="primary" type="submit">Enregistrer les réglages</button>
+      <button class="primary" type="submit">Enregistrer la connexion</button>
       <p class="hint" id="syncInfo" role="status"></p>
     </form>
+
+    <form id="power" class="panel section energy" novalidate autocomplete="off">
+      <div class="head"><h3>Paramètres du fournisseur d’électricité domicile</h3></div>
+      <label for="supplier">Fournisseur</label>
+      <select id="supplier"></select>
+      <label for="offer">Offre</label>
+      <select id="offer"></select>
+      <div id="prices"></div>
+      <fieldset id="hoursBox">
+        <legend>Vos heures creuses (voir votre facture)</legend>
+        <div class="hours">
+          <label>De<input type="time" id="hc1a"></label><label>à<input type="time" id="hc1b"></label>
+          <label>Puis de<input type="time" id="hc2a"></label><label>à<input type="time" id="hc2b"></label>
+        </div>
+      </fieldset>
+      <p class="hint" id="offerInfo"></p>
+      <button class="primary" type="submit">Enregistrer mon offre</button>
+      <button class="ghost" type="button" id="checkNow">Vérifier les tarifs maintenant</button>
+      <p class="hint" id="tariffInfo" role="status"></p>
+    </form>
+
     <div class="panel backup">
       <h3>Sauvegarde</h3>
       <p class="hint">Le fichier contient vos recharges, vos tarifs, l’adresse du script et le code secret. Gardez-le pour vous.</p>
@@ -167,7 +185,25 @@
   <button type="button" data-view="historique">Historique</button>
   <button type="button" data-view="reglages">Réglages</button>
 </nav>
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Relier votre classeur Google Sheets</h2>
+  <ol>
+    <li>Sur un ordinateur, ouvrez votre classeur, puis <b>Extensions &gt; Apps Script</b>.</li>
+    <li>Effacez tout le contenu de <code>Code.gs</code> et collez le script.
+      <button type="button" class="ghost" id="copyScript">Copier le script</button>
+      <a href="apps-script/Code.gs" target="_blank" rel="noopener">Afficher le script</a></li>
+    <li>À la <b>ligne 3 uniquement</b>, remplacez <code>CHANGEZ-MOI</code> par un code secret de votre choix (20 caractères ou plus, sans apostrophe). Enregistrez.</li>
+    <li><b>Déployer &gt; Nouveau déploiement &gt; Application Web</b>. Exécuter en tant que : <b>Moi</b>. Qui a accès : <b>Tout le monde</b>.</li>
+    <li>Autorisez le script et copiez l’adresse qui finit par <code>/exec</code>.</li>
+    <li>Ici, collez l’adresse et le même code secret, puis touchez <b>Enregistrer la connexion</b>.</li>
+  </ol>
+  <p><b>Après une modification du script :</b> Déployer &gt; Gérer les déploiements &gt; crayon &gt; Version : <b>Nouvelle version</b> &gt; Déployer.</p>
+  <p><b>Pour vérifier :</b> ouvrez l’adresse <code>/exec</code> en navigation privée. La page doit afficher « Script en ligne. »</p>
+  <p>Le script écrit dans l’onglet « Cout rechage Marvel ». Ne partagez pas votre code secret.</p>
+  <form method="dialog"><button class="primary">Fermer</button></form>
+</dialog>
 <div id="toast" role="status"></div>
-<script src="app.js?v=6"></script>
+<script src="tarifs.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

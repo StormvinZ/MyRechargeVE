@@ -1,4 +1,4 @@
-# Mes recharges : mise en route
+# MyRechargeVE : mise en route
 
 Comptez une dizaine de minutes, de préférence sur un ordinateur.
 
@@ -28,7 +28,7 @@ Au choix, avec le contenu du dossier `recharge-ve` :
 - iPhone (Safari) : bouton Partager > **Sur l'écran d'accueil**.
 
 Ouvrez l'application installée > **Réglages** : collez l'adresse `/exec`, saisissez le code secret,
-vérifiez les tarifs Tempo et ceux des bornes et enregistrez. Le bouton en haut doit afficher « Classeur à jour ».
+choisissez votre fournisseur et votre offre d’électricité et enregistrez. Le bouton en haut doit afficher « Classeur à jour ».
 
 ## Si la synchronisation ne marche pas
 
@@ -42,7 +42,8 @@ Ouvrez l'adresse `/exec` dans un navigateur en navigation privée.
 
 - Réglages > Exporter en JSON sauvegarde recharges, tarifs, adresse et code secret. Ne partagez pas ce fichier.
 
-- Maison : le tarif vient de l'heure de début (heures pleines de 6 h à 22 h) et de la couleur Tempo. Avant 6 h, choisissez la couleur de la veille.
+- Maison : le tarif dépend de l’offre choisie dans les réglages (et, selon l’offre, de l’heure de début et de la couleur Tempo).
+- Les tarifs réglementés EDF sont vérifiés chaque semaine et après chaque 1er février et 1er août auprès des données de la CRE. Les offres de marché sont à contrôler sur votre contrat (liste dans `tarifs.js`).
 - Une recharge à cheval sur les deux plages est comptée au tarif de l'heure de début : corrigez le total si besoin.
 
 - Sans réseau, les saisies restent sur le téléphone et partent à la reconnexion (à l'ouverture de l'application).

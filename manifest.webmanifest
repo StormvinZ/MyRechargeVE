@@ -1,6 +1,6 @@
 {
-  "name": "Mes recharges – coût du véhicule électrique",
-  "short_name": "Recharges",
+  "name": "MyRechargeVE",
+  "short_name": "MyRechargeVE",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

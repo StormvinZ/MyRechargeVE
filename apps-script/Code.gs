@@ -1,4 +1,4 @@
-// Synchronisation de l'application « Mes recharges » avec ce classeur.
+// Synchronisation de l'application MyRechargeVE avec ce classeur.
 // 1. Remplacez CHANGEZ-MOI par un code secret long, rien qu'à vous.
 const CODE_SECRET = 'CHANGEZ-MOI';
 const FEUILLE = 'Cout rechage Marvel'; // nom exact de l'onglet
