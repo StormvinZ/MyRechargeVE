@@ -114,3 +114,9 @@ dialog::backdrop{background:#0d246199}
 dialog ol{padding-left:20px}dialog li{margin-bottom:10px}
 dialog a{display:inline-block;margin-top:8px;color:var(--blue)}
 code{background:var(--bg);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+
+.sign{margin-top:20px;padding:16px;text-align:center;background:var(--ink);color:#fff;border-radius:18px;font-size:.9rem}
+.sign a{color:#fff;font-weight:600}.sign p{margin:8px 0}
+.sign .own{border-radius:20px}
+.sign .ic{display:inline-flex;width:44px;height:44px;margin:3px;align-items:center;justify-content:center;border-radius:14px;background:var(--blue)}
+.sign svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

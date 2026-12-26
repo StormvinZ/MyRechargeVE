@@ -1,6 +1,6 @@
-const CACHE = 'recharges-v7';
-const FILES = ['./', 'index.html', 'styles.css?v=7', 'tarifs.js?v=7', 'app.js?v=7', 'apps-script/Code.gs', 'manifest.webmanifest?v=7', 'fonts/outfit.woff2',
-  'icons/logo-192.png', 'icons/logo-512.png', 'icons/logo-apple-180.png'];
+const CACHE = 'recharges-v8';
+const FILES = ['./', 'index.html', 'styles.css?v=8', 'tarifs.js?v=8', 'app.js?v=8', 'apps-script/Code.gs', 'manifest.webmanifest?v=8', 'fonts/outfit.woff2',
+  'icons/logo-192.png', 'icons/vinzneuron.png', 'icons/logo-512.png', 'icons/logo-apple-180.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
