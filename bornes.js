@@ -40,7 +40,16 @@
     const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) * r / 2), y = (b[0] - a[0]) * r;
     return Math.hypot(x, y) * 6371;
   };
-  const colorOf = kw => kw >= 50 ? '#e8710a' : kw >= 22 ? '#0a9f6b' : '#0b6fe0';
+  const COLORS = [[100, '#a21caf'], [50, '#e8710a'], [22, '#0a9f6b'], [0, '#0b6fe0']]; // mêmes teintes dans la légende d'index.html
+  // Prise Type 2 (méplat en haut, broches) traversée par un éclair ; un peu plus grande à partir de 100 kW
+  const ICONS = COLORS.map(([min, color]) => {
+    const size = min >= 100 ? 36 : 31;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.8" fill="${color}" stroke="#fff" stroke-width="2.2"/>`
+      + '<path d="M10.9 7.6h14.2a12.2 12.2 0 1 1-14.2 0z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>'
+      + '<g fill="#fff"><circle cx="12.6" cy="12" r="1.5"/><circle cx="23.4" cy="12" r="1.5"/><circle cx="10.6" cy="18.4" r="1.8"/><circle cx="25.4" cy="18.4" r="1.8"/><circle cx="13" cy="24.8" r="1.8"/><circle cx="23" cy="24.8" r="1.8"/><path d="M20.4 9 13 19.2h4.2l-1.6 8.6 7.4-10.6h-4.3z"/></g></svg>';
+    return [min, L.icon({ iconUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] })];
+  });
+  const iconOf = kw => ICONS.find(([min]) => kw >= min)[1];
 
   // États relevés toutes les 15 minutes environ, relus au plus toutes les 5 minutes
   async function loadLive() {
@@ -107,7 +116,7 @@
     if (!open) {
       layer.clearLayers();
       shown.slice(0, MAX_MARKERS).forEach(({ s }) => {
-        s.marker = L.circleMarker([s[0], s[1]], { radius: 9, color: '#fff', weight: 2, fillColor: colorOf(s[6] || (s.europe ? 50 : 0)), fillOpacity: 1 })
+        s.marker = L.marker([s[0], s[1]], { icon: iconOf(s[6] || (s.europe ? 50 : 0)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true })
           .bindPopup(details(s), { maxWidth: 260 }).addTo(layer);
       });
     }

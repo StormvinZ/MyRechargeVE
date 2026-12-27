@@ -159,3 +159,4 @@ dialog ul{padding-left:20px}dialog small{font-weight:400;color:var(--muted)}
 #moved a{display:flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none}
 .sign .links p{white-space:nowrap}
 @media(max-width:350px){.sign{gap:8px;padding-inline:6px;font-size:.8rem}}
+.legend span{white-space:nowrap}

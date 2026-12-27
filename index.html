@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.5.0">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.4.2">
+<link rel="stylesheet" href="styles.css?v=1.5.0">
 </head>
 <body>
 <header class="top">
@@ -162,13 +162,13 @@
     </form>
     <div id="mapHits" aria-label="Autres résultats"></div>
     <div class="filters three">
-      <label>Puissance<select id="mPower"><option value="0">Toutes</option><option value="22">22 kW et +</option><option value="50">50 kW et +</option><option value="150">150 kW et +</option></select></label>
+      <label>Puissance<select id="mPower"><option value="0">Toutes</option><option value="22">22 kW et +</option><option value="50">50 kW et +</option><option value="100">100 kW et +</option><option value="150">150 kW et +</option></select></label>
       <label>Prise<select id="mPlug"><option value="">Toutes</option><option value="0">Type 2</option><option value="1">Combo CCS</option><option value="2">CHAdeMO</option><option value="3">Domestique</option></select></label>
       <label>Opérateur<select id="mOp"><option value="">Tous</option></select></label>
     </div>
     <p class="hint" id="mapInfo" role="status"></p>
     <div id="map"></div>
-    <p class="hint legend"><i style="background:#0b6fe0"></i>moins de 22 kW <i style="background:#0a9f6b"></i>22 à 49 kW <i style="background:#e8710a"></i>50 kW et plus</p>
+    <p class="hint legend"><span><i style="background:#0b6fe0"></i>moins de 22 kW</span> <span><i style="background:#0a9f6b"></i>22 à 49 kW</span> <span><i style="background:#e8710a"></i>50 à 99 kW</span> <span><i style="background:#a21caf"></i>100 kW et plus</span></p>
     <ul id="mapList"></ul>
     <p class="hint"><b>France :</b> base nationale des IRVE (transport.data.gouv.fr, Licence Ouverte), déclarée par les opérateurs. Disponibilité actualisée toutes les 15 minutes environ ; « État inconnu » si l’opérateur n’a rien publié depuis 30 minutes.</p>
     <p class="hint"><b>Reste de l’Europe :</b> bornes de 50 kW et plus recensées par les contributeurs d’OpenStreetMap (licence ODbL), sans disponibilité. Des bornes peuvent manquer.</p>
@@ -310,11 +310,11 @@
   <button type="button" id="noticeLater">Plus tard</button>
 </div>
 <div id="toast" role="status"></div>
-<script src="version.js?v=1.4.2"></script>
-<script src="tarifs.js?v=1.4.2"></script>
-<script src="app.js?v=1.4.2"></script>
+<script src="version.js?v=1.5.0"></script>
+<script src="tarifs.js?v=1.5.0"></script>
+<script src="app.js?v=1.5.0"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="bornes.js?v=1.4.2"></script>
-<script src="maj.js?v=1.4.2"></script>
+<script src="bornes.js?v=1.5.0"></script>
+<script src="maj.js?v=1.5.0"></script>
 </body>
 </html>
