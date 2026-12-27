@@ -22,7 +22,11 @@
   };
   const tile = (source, key) => {
     const url = `${source.url}tuiles/${key}.json`;
-    if (!tiles.has(url)) tiles.set(url, getJson(url).then(list => { list.forEach(s => { s.europe = source.europe; }); return list; })
+    if (!tiles.has(url)) tiles.set(url, getJson(url).then(list => { list.forEach(s => {
+      s.europe = source.europe;
+      s.op = networkOf(s[2]);
+      if (!s.op.key && networkOf(s[3]).big) s.op = networkOf(s[3]); // enseigne absente, mais citée dans le nom
+    }); return list; })
       .catch(e => { tiles.delete(url); throw e; }));
     return tiles.get(url);
   };
@@ -85,11 +89,13 @@
     return `<span class="free ${a.L ? 'yes' : a.unknown ? '' : 'no'}">${a.L} libre${a.L > 1 ? 's' : ''} sur ${s[5]}</span>${rest ? ` (${rest})` : ''}, relevé à ${a.time}`;
   }
 
+  const titleOf = s => s.op.label || s[3] || 'Borne de recharge';
   function details(s) {
     const [lat, lon, brand, name, address, n, kw, types, hours, price, access, free] = s;
     const plugs = types.map((v, i) => v > 0 ? `${v} ${PLUGS[i]}` : v ? PLUGS[i] : '').filter(Boolean).join(', ');
-    return `<b>${esc(brand || name || 'Borne de recharge')}</b>
-      ${name && name !== brand ? `<br>${esc(name)}` : ''}${address ? `<br>${esc(address)}` : ''}
+    const title = titleOf(s), more = [name, brand].find(v => v && plain(v) !== plain(title));
+    return `<b>${esc(title)}</b>
+      ${more ? `<br>${esc(more)}` : ''}${address ? `<br>${esc(address)}` : ''}
       <br><strong>${plugCount(s)}</strong>${kwText(s)}
       <br>${availabilityText(s)}
       ${plugs ? `<br>Connecteurs : ${esc(plugs)}` : ''}
@@ -109,12 +115,22 @@
 
   function draw(all) {
     const select = $('mOp'), keep = select.value;
-    const brands = [...new Set(all.map(s => s[2]).filter(Boolean).concat(keep || []))].sort((a, b) => a.localeCompare(b));
-    select.innerHTML = option('', 'Tous') + brands.map(v => option(v, v)).join('');
+    const groups = new Map(); // clé → nom le plus courant et nombre de stations
+    all.forEach(({ op }) => {
+      if (!op.key) return;
+      const g = groups.get(op.key) || groups.set(op.key, { big: op.big, names: new Map() }).get(op.key);
+      g.names.set(op.label, (g.names.get(op.label) || 0) + 1);
+    });
+    if (keep && !groups.has(keep)) groups.set(keep, { big: keep[0] === '+', names: new Map([[select.selectedOptions[0].textContent, 0]]) });
+    const options = big => {
+      const list = [...groups].filter(([, g]) => g.big === big).map(([key, g]) => [key, [...g.names].sort((a, b) => b[1] - a[1])[0][0]]).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+      return list.length ? `<optgroup label="${big ? 'Grands réseaux' : 'Autres'}">${list.map(([key, label]) => option(key, label)).join('')}</optgroup>` : '';
+    };
+    select.innerHTML = option('', 'Tous') + options(true) + options(false);
     select.value = keep;
     const min = Number($('mPower').value), plug = $('mPlug').value;
     const from = origin || [map.getCenter().lat, map.getCenter().lng];
-    shown = all.filter(s => powerOf(s) >= min && (plug === '' || s[7][plug] !== 0) && (!keep || s[2] === keep))
+    shown = all.filter(s => powerOf(s) >= min && (plug === '' || s[7][plug] !== 0) && (!keep || s.op.key === keep))
       .map(s => ({ s, km: distance(from, s) })).sort((a, b) => a.km - b.km);
     // De loin, trop de stations de puissance inconnue cacheraient les autres
     const unknown = shown.filter(({ s }) => !s[6]).length;
@@ -124,7 +140,7 @@
     if (!open) {
       layer.clearLayers();
       [...shown].sort((a, b) => !a.s[6] - !b.s[6]).slice(0, MAX_MARKERS).forEach(({ s }) => {
-        s.marker = L.marker([s[0], s[1]], { icon: iconOf(powerOf(s)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true, zIndexOffset: s[6] ? 1000 : 0 })
+        s.marker = L.marker([s[0], s[1]], { icon: iconOf(powerOf(s)), alt: titleOf(s), keyboard: false, riseOnHover: true, zIndexOffset: s[6] ? 1000 : 0 })
           .bindPopup(details(s), { maxWidth: 260 }).addTo(layer);
       });
     }
@@ -133,7 +149,7 @@
     const when = fmt(parse(date), { day: 'numeric', month: 'long' });
     status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (${MAX_MARKERS} sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus, ou puissance inconnue.' : ''}${hidden ? ` Zoomez pour voir ${hidden} stations de puissance inconnue.` : ''}`);
     $('mapList').innerHTML = shown.slice(0, MAX_LIST).map(({ s, km }, i) => `<li><button type="button" data-i="${i}">
-      <b>${esc(s[2] || s[3] || 'Borne')}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
+      <b>${esc(titleOf(s))}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
       <small>${plugCount(s)}${kwText(s)}<br>${availabilityText(s)}<br>${esc(s[4])}</small></button></li>`).join('');
   }
 
@@ -149,8 +165,6 @@
   }
 
   /* recherche : villes d'Europe dans l'application (villes.txt), adresses françaises auprès de l'IGN */
-  const plain = t => t.toLowerCase().replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/æ/g, 'ae').replace(/œ/g, 'oe')
-    .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const ADDRESS = /\d|\b(rue|avenue|boulevard|place|quai|chemin|route|allee|impasse|square|cours|zone|aire)\b/;
   const countryNames = new Intl.DisplayNames(['fr'], { type: 'region' });
   let cities;

@@ -1,6 +1,6 @@
 importScripts('version.js');
 const CACHE = `recharges-${VERSION}`;
-const FILES = ['./', 'index.html', `styles.css?v=${VERSION}`, `version.js?v=${VERSION}`, `maj.js?v=${VERSION}`, `tarifs.js?v=${VERSION}`, `app.js?v=${VERSION}`, 'apps-script/Code.gs', `bornes.js?v=${VERSION}`, 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', `manifest.webmanifest?v=${VERSION}`, 'fonts/outfit.woff2',
+const FILES = ['./', 'index.html', `styles.css?v=${VERSION}`, `version.js?v=${VERSION}`, `maj.js?v=${VERSION}`, `reseaux.js?v=${VERSION}`, `tarifs.js?v=${VERSION}`, `app.js?v=${VERSION}`, 'apps-script/Code.gs', `bornes.js?v=${VERSION}`, 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', `manifest.webmanifest?v=${VERSION}`, 'fonts/outfit.woff2',
   'icons/logo-192.png', 'icons/vinzneuron.png', 'icons/logo-512.png', 'icons/logo-apple-180.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

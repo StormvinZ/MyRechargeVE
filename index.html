@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=1.5.3">
+<link rel="manifest" href="manifest.webmanifest?v=1.6.0">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.5.3">
+<link rel="stylesheet" href="styles.css?v=1.6.0">
 </head>
 <body>
 <header class="top">
@@ -236,10 +236,10 @@
 
     <div class="panel backup">
       <h3>Sauvegarde</h3>
-      <p class="hint">Le fichier contient vos recharges, vos tarifs, l’adresse du script et le code secret. Gardez-le pour vous.</p>
-      <button class="primary" type="button" id="export">Exporter en JSON</button>
+      <p class="hint">Pas de compte Google ? Exportez en CSV pour un tableur (recharges seules). Le JSON garde tout, code secret compris : ne le partagez pas.</p>
+      <div class="duo"><button class="primary" type="button" id="exportCsv">Exporter en CSV</button><button class="primary" type="button" id="export">Exporter en JSON</button></div>
       <button class="ghost" type="button" id="importBtn">Restaurer depuis un fichier</button>
-      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <input id="importFile" type="file" accept=".json,.csv,application/json,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden>
     </div>
 
     <div class="panel backup">
@@ -310,11 +310,12 @@
   <button type="button" id="noticeLater">Plus tard</button>
 </div>
 <div id="toast" role="status"></div>
-<script src="version.js?v=1.5.3"></script>
-<script src="tarifs.js?v=1.5.3"></script>
-<script src="app.js?v=1.5.3"></script>
+<script src="version.js?v=1.6.0"></script>
+<script src="reseaux.js?v=1.6.0"></script>
+<script src="tarifs.js?v=1.6.0"></script>
+<script src="app.js?v=1.6.0"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="bornes.js?v=1.5.3"></script>
-<script src="maj.js?v=1.5.3"></script>
+<script src="bornes.js?v=1.6.0"></script>
+<script src="maj.js?v=1.6.0"></script>
 </body>
 </html>

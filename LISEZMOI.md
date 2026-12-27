@@ -43,6 +43,8 @@ Ouvrez l'adresse `/exec` dans un navigateur en navigation privée.
 ## Bon à savoir
 
 - Réglages > Exporter en JSON sauvegarde recharges, tarifs, adresse et code secret. Ne partagez pas ce fichier.
+- Réglages > Exporter en CSV enregistre les recharges seules, avec les colonnes du classeur, pour Excel ou LibreOffice. « Restaurer depuis un fichier » relit les deux formats ; un CSV ajoute ou modifie des recharges, sans jamais en supprimer.
+- `reseaux.js` : liste qui réunit les variantes d'un même opérateur sur la carte.
 
 - Maison : le tarif dépend de l’offre choisie dans les réglages (et, selon l’offre, de l’heure de début et de la couleur Tempo).
 - Les tarifs réglementés EDF sont vérifiés chaque semaine et après chaque 1er février et 1er août auprès des données de la CRE. Les offres de marché sont à contrôler sur votre contrat (liste dans `tarifs.js`).

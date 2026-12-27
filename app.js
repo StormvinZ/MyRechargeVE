@@ -553,20 +553,100 @@ const validOp = o => o && (o.type === 'delete' ? /^[\w-]{1,64}$/.test(o.id) : o.
 
 $('showToken').addEventListener('change', () => $('token').type = $('showToken').checked ? 'text' : 'password');
 
-$('export').addEventListener('click', () => {
-  const data = JSON.stringify({ app: 'recharges-ve', version: 1, ...state }, null, 2);
+function download(content, type, extension) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = `MyRechargeVE-${iso(new Date())}.json`;
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = `MyRechargeVE-${iso(new Date())}.${extension}`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  toast('Sauvegarde exportée dans vos téléchargements');
+  toast('Fichier exporté dans vos téléchargements');
+}
+$('export').addEventListener('click', () => download(JSON.stringify({ app: 'recharges-ve', version: 1, ...state }, null, 2), 'application/json', 'json'));
+
+/* CSV : mêmes colonnes que l'onglet Google Sheets, au format des tableurs français (; et virgule décimale) */
+const CSV_HEAD = ['DATE', 'Quantité (kWh)', 'Tarif (€/kWh)', 'Chargeur', 'Coût total (€)', 'ID', 'Heure début', 'Couleur Tempo', 'Opérateur'];
+$('exportCsv').addEventListener('click', () => {
+  // Un texte commençant par = + - @ serait lu comme une formule par le tableur
+  const cell = v => { const t = String(v ?? '').replace(/^[=+\-@\s]+/, ''); return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const number = v => String(Math.round(v * 1e4) / 1e4).replace('.', ',');
+  const rows = [...state.charges].sort((x, y) => y.date.localeCompare(x.date))
+    .map(c => [c.date.split('-').reverse().join('/'), number(c.kwh), number(c.price), c.charger, number(c.cost), c.id, c.start, c.color, c.operator]);
+  download(`\ufeff${[CSV_HEAD, ...rows].map(r => r.map(cell).join(';')).join('\r\n')}\r\n`, 'text/csv;charset=utf-8', 'csv');
 });
+function parseCsv(text) {
+  const first = text.split(/\r?\n/, 1)[0];
+  const sep = [';', '\t', ','].sort((x, y) => first.split(y).length - first.split(x).length)[0];
+  const rows = [[]];
+  let value = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') value += ch;
+      else if (text[i + 1] === '"') { value += '"'; i++; } else quoted = false;
+    } else if (ch === '"' && !value) quoted = true;
+    else if (ch === sep || ch === '\n') { rows.at(-1).push(value.trim()); value = ''; if (ch === '\n') rows.push([]); }
+    else if (ch !== '\r') value += ch;
+  }
+  rows.at(-1).push(value.trim());
+  return rows.filter(r => r.some(Boolean));
+}
+/** Lit un CSV de l'application ou du classeur Google Sheets. null si les colonnes ne sont pas reconnues. */
+function readCsv(text) {
+  const [head, ...rows] = parseCsv(text.replace(/^\ufeff/, ''));
+  const find = word => (head || []).findIndex(h => plain(h).startsWith(word));
+  const col = Object.fromEntries(Object.entries({ date: 'date', kwh: 'quantite', price: 'tarif', charger: 'chargeur', cost: 'cout', id: 'id', start: 'heure', color: 'couleur', operator: 'operateur' }).map(([k, w]) => [k, find(w)]));
+  if (col.date < 0 || col.kwh < 0) return null;
+  const charges = [], used = new Set();
+  let skipped = 0;
+  for (const row of rows) {
+    const get = k => col[k] < 0 ? '' : row[col[k]] || '';
+    const amount = k => { const t = get(k).replace(/[€\s\u202f]/g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
+    const fr = get('date').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const date = fr ? `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}` : get('date').slice(0, 10);
+    const kwh = amount('kwh');
+    let price = amount('price'), cost = amount('cost');
+    if (Number.isNaN(cost)) cost = Number.isNaN(price) ? 0 : Math.round(kwh * price * 100) / 100;
+    if (Number.isNaN(price)) price = cost / kwh;
+    const time = get('start').match(/^(\d{1,2}):(\d{2})/);
+    const charge = { id: get('id'), date, kwh, price, charger: TYPES.some(t => t[1] === get('charger')) ? get('charger') : 'Borne publique', cost,
+      start: time ? `${time[1].padStart(2, '0')}:${time[2]}` : '', color: ['Bleu', 'Blanc', 'Rouge'].includes(get('color')) ? get('color') : '', operator: get('operator').slice(0, 40) };
+    if (!charge.id) { // ligne ajoutée à la main : on retrouve la même recharge si elle existe déjà
+      const same = state.charges.find(c => c.date === date && c.kwh === kwh && c.cost === cost && (c.start || '') === charge.start && !used.has(c.id));
+      charge.id = same ? same.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+    if (!validCharge(charge) || Number.isNaN(parse(date).getTime()) || iso(parse(date)) !== date || price < 0 || cost < 0 || used.has(charge.id)) { skipped++; continue; }
+    used.add(charge.id);
+    charges.push(charge);
+  }
+  return { charges, skipped };
+}
+function restoreCsv(text) {
+  const read = readCsv(text);
+  if (!read) return toast('Colonnes non reconnues : utilisez un CSV exporté par l’application.');
+  const known = new Map(state.charges.map(c => [c.id, c]));
+  const near = (x, y) => Math.abs(x - y) < 6e-5; // arrondi de l'export
+  const same = (x, y) => x.date === y.date && x.charger === y.charger && near(x.kwh, y.kwh) && near(x.price, y.price) && near(x.cost, y.cost)
+    && ['start', 'color', 'operator'].every(k => (x[k] || '') === (y[k] || ''));
+  const added = read.charges.filter(c => !known.has(c.id)), changed = read.charges.filter(c => known.has(c.id) && !same(known.get(c.id), c));
+  const note = read.skipped ? `\n${read.skipped} ligne(s) incomplète(s) ignorée(s).` : '';
+  if (!added.length && !changed.length) return toast(read.skipped ? `Rien à ajouter, ${read.skipped} ligne(s) ignorée(s)` : 'Ces recharges sont déjà dans l’application');
+  if (!confirm(`Ajouter ${added.length} recharge(s) et en modifier ${changed.length} ? Aucune ne sera supprimée.${note}`)) return;
+  const fresh = [...added, ...changed], ids = new Set(fresh.map(c => c.id));
+  state.charges = state.charges.filter(c => !ids.has(c.id)).concat(fresh);
+  fresh.forEach(charge => state.pending.push({ type: 'upsert', charge }));
+  persist(); resetForm(); render(); toast('Recharges importées'); sync();
+}
 $('importBtn').addEventListener('click', () => $('importFile').click());
 $('importFile').addEventListener('change', async () => {
   const file = $('importFile').files[0];
   $('importFile').value = '';
   if (!file) return;
+  if (!/json$/i.test(file.type) && !/\.json$/i.test(file.name)) {
+    const bytes = await file.arrayBuffer();
+    let text; // Excel peut réenregistrer le CSV dans l'ancien codage de Windows
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { text = new TextDecoder('windows-1252').decode(bytes); }
+    if (!/^\s*\{/.test(text)) return restoreCsv(text);
+  }
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
   if (data?.app !== 'recharges-ve' || !Array.isArray(data.charges) || !Array.isArray(data.pending)) return toast('Ce fichier n’est pas une sauvegarde de l’application.');
