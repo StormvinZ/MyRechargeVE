@@ -576,4 +576,4 @@ $('importFile').addEventListener('change', async () => {
 });
 
 migrate(); fillSettings(); resetForm(); render(); go('bilan'); sync(); checkTariffs();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.0">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
 <header class="top">
@@ -225,6 +225,14 @@
       <button class="ghost" type="button" id="importBtn">Restaurer depuis un fichier</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
     </div>
+
+    <div class="panel backup">
+      <h3>Application</h3>
+      <p class="hint" id="versionInfo" role="status">Version <span id="version"></span></p>
+      <button class="primary" type="button" id="installBtn">Installer l’application</button>
+      <button class="ghost" type="button" id="updateBtn">Rechercher une mise à jour</button>
+      <button class="ghost" type="button" id="newsBtn">Voir les nouveautés</button>
+    </div>
   </section>
   <footer class="sign">
     <a href="https://vinztoc.github.io/vinzneuron/" target="_blank" rel="noopener noreferrer"><img class="own" src="icons/vinzneuron.png" alt="Site VinZ Neuron" width="64" height="64"></a>
@@ -243,7 +251,7 @@
   <button type="button" data-view="reglages">Réglages</button>
 </nav>
 <dialog id="help" aria-labelledby="helpTitle">
-  <h2 id="helpTitle">Relier votre classeur Google Sheets</h2>
+  <h2 id="helpTitle" tabindex="-1" autofocus>Relier votre classeur Google Sheets</h2>
   <ol>
     <li>Sur un ordinateur, ouvrez votre classeur, puis <b>Extensions &gt; Apps Script</b>.</li>
     <li>Effacez tout le contenu de <code>Code.gs</code> et collez le script.
@@ -259,10 +267,38 @@
   <p>Le script écrit dans l’onglet « Cout rechage Marvel ». Ne partagez pas votre code secret.</p>
   <form method="dialog"><button class="primary">Fermer</button></form>
 </dialog>
+<dialog id="news" aria-labelledby="newsTitle">
+  <h2 id="newsTitle" tabindex="-1" autofocus>Nouveautés de MyRechargeVE</h2>
+  <div id="newsList"></div>
+  <form method="dialog"><button class="primary">Compris</button></form>
+</dialog>
+<dialog id="installHelp" aria-labelledby="installTitle">
+  <h2 id="installTitle" tabindex="-1" autofocus>Installer MyRechargeVE</h2>
+  <h3>iPhone et iPad</h3>
+  <ol>
+    <li>Ouvrez cette page dans <b>Safari</b>.</li>
+    <li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut). S’il n’est pas visible, touchez d’abord <b>•••</b>.</li>
+    <li>Choisissez <b>Sur l’écran d’accueil</b>. Si besoin, faites défiler la liste ou touchez <b>En voir plus</b>.</li>
+    <li>Si une option d’ouverture en app web apparaît, laissez-la activée, puis touchez <b>Ajouter</b>.</li>
+  </ol>
+  <p><b>Vos données :</b> sur Apple, l’application installée ne reprend pas ce que vous avez saisi dans Safari. Avant d’installer, utilisez <b>Réglages &gt; Exporter en JSON</b>, puis restaurez ce fichier dans l’application installée.</p>
+  <h3>Mac</h3>
+  <p>Dans Safari (macOS Sonoma ou plus récent) : <b>Fichier &gt; Ajouter au Dock</b>. Exportez aussi vos données avant.</p>
+  <h3>Android et ordinateur</h3>
+  <p>Dans Chrome ou Edge, ouvrez le menu du navigateur, puis choisissez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</p>
+  <form method="dialog"><button class="primary">Fermer</button></form>
+</dialog>
+<div id="notice" role="status" hidden>
+  <p id="noticeText"></p>
+  <button type="button" id="noticeGo"></button>
+  <button type="button" id="noticeLater">Plus tard</button>
+</div>
 <div id="toast" role="status"></div>
-<script src="tarifs.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="version.js?v=1.1.0"></script>
+<script src="tarifs.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.0"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="bornes.js?v=14"></script>
+<script src="bornes.js?v=1.1.0"></script>
+<script src="maj.js?v=1.1.0"></script>
 </body>
 </html>

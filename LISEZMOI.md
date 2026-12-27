@@ -52,3 +52,7 @@ Ouvrez l'adresse `/exec` dans un navigateur en navigation privée.
 - Le classeur fait foi : une ligne ajoutée ou corrigée à la main apparaît dans l'application.
 - Colonnes : A Date, B kWh, C €/kWh, D Chargeur, E Coût total, F ID, G Heure de début, H Couleur Tempo, I Opérateur (F à I sont ajoutées par le script).
 - Après une modification du script : **Déployer > Gérer les déploiements > Modifier > Nouvelle version**.
+
+## Publier une nouvelle version
+
+Dans `version.js`, changez `VERSION` et décrivez les nouveautés en tête de `CHANGES`. Reportez le même numéro dans les `?v=` de `index.html`. Les utilisateurs voient alors un bandeau « Mettre à jour », puis la fenêtre des nouveautés.
