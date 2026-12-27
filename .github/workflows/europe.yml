@@ -1,5 +1,5 @@
 name: Bornes rapides en Europe
-# Chaque mois, recense les bornes de 50 kW et plus hors de France (OpenStreetMap) dans la branche « bornes-europe »
+# Chaque mois, recense les bornes de 22 kW et plus hors de France (OpenStreetMap) dans la branche « bornes-europe »
 on:
   schedule:
     - cron: '41 3 2 * *'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recense les bornes de 50 kW et plus d'Europe hors de France, d'après OpenStreetMap (ODbL).
+"""Recense les bornes de 22 kW et plus d'Europe hors de France, d'après OpenStreetMap (ODbL).
 
 Usage : python3 build_europe.py dossier_de_sortie
 """
@@ -10,7 +10,7 @@ from build_bornes import power, write
 COUNTRIES = ('AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FO GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT '
              'NL NO PL PT RO RS SE SI SK SM UA XK').split()
 SERVERS = ('https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter')
-MIN_KW = 50
+MIN_KW = 22
 # Même ordre que TYPES dans build_bornes.py ; -1 = présente, nombre inconnu
 SOCKETS = (('type2', 'type2_cable'), ('type2_combo', 'tesla_supercharger_ccs'), ('chademo',), ('typee', 'schuko'))
 ACCESS = {'customers': 'Réservé aux clients', 'permissive': '', 'yes': ''}
@@ -120,5 +120,7 @@ if __name__ == '__main__':
     with open(os.path.join(sys.argv[1], 'LICENCE.txt'), 'w', encoding='utf-8') as f:
         f.write('Données © les contributeurs d’OpenStreetMap, sous licence ODbL (https://www.openstreetmap.org/copyright).\n')
     print(f"Total : {index['stations']} stations, {len(index['tiles'])} tuiles")
-    if index['stations'] < 10000:
+    if len(index['tiles']) > 15000:  # Cloudflare Pages : 20 000 fichiers au plus, France et application comprises
+        sys.exit('Trop de tuiles pour Cloudflare : publication annulée.')
+    if index['stations'] < 30000:
         sys.exit('Trop peu de stations : publication annulée.')
