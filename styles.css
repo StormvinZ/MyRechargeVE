@@ -154,3 +154,6 @@ dialog ul{padding-left:20px}dialog small{font-weight:400;color:var(--muted)}
 .stickRow #fSummary{margin:0;min-width:0}
 .add.small{width:auto;flex:none;min-height:44px;margin:0 2px 0 auto;padding:0 16px}
 #mapHits .hint{margin:0;padding-inline:8px}
+#moved{margin-bottom:12px;border:3px solid var(--fast)}
+#moved p{margin:0}#moved ol{margin:8px 0 0;padding-left:22px}
+#moved a{display:flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none}

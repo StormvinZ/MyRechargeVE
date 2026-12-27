@@ -11,6 +11,7 @@
   };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const moved = location.hostname.endsWith('.github.io'); // ancienne adresse, remplacée par myrechargeve.pages.dev
   let prompt = null, noticeAction = null, noticeLater = null, updateReady = false, lastCheck = 0;
 
   /* bandeau */
@@ -65,12 +66,14 @@
   }
   const postpone = () => store(LATER, String(Date.now() + 30 * 86400000));
   function propose() {
-    if (standalone || updateReady || !$('notice').hidden || Date.now() < Number(read(LATER))) return;
+    if (moved || standalone || updateReady || !$('notice').hidden || Date.now() < Number(read(LATER))) return;
     notice('Installez MyRechargeVE sur votre écran d’accueil.', ios ? 'Comment faire' : 'Installer', () => { if (ios) postpone(); install(); }, postpone);
   }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; propose(); });
   addEventListener('appinstalled', () => { prompt = null; $('installBtn').hidden = true; $('notice').hidden = !updateReady; toast('Application installée'); });
-  $('installBtn').hidden = standalone;
+  $('installBtn').hidden = standalone || moved;
+  $('moved').hidden = !moved;
+  $('movedExport').addEventListener('click', () => $('export').click());
   $('installBtn').addEventListener('click', install);
   if (ios) propose();
 })();

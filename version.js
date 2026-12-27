@@ -1,7 +1,8 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const CHANGES = [
+  { version: '1.4.0', date: '2026-12-27', items: ['Nouvelle adresse : myrechargeve.pages.dev. Depuis l’ancienne, exportez vos recharges puis restaurez-les dans la nouvelle.'] },
   { version: '1.3.0', date: '2026-12-27', items: [
     'Onglet « Bornes » : nouvelle carte, plus nette, avec les noms en français.',
     'Recherche : les villes d’Europe, et les adresses en France. En cas d’homonymes, choisissez la bonne ville sous la recherche.',

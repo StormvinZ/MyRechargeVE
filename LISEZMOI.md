@@ -56,3 +56,7 @@ Ouvrez l'adresse `/exec` dans un navigateur en navigation privée.
 ## Publier une nouvelle version
 
 Dans `version.js`, changez `VERSION` et décrivez les nouveautés en tête de `CHANGES`. Reportez le même numéro dans les `?v=` de `index.html`. Les utilisateurs voient alors un bandeau « Mettre à jour », puis la fenêtre des nouveautés.
+
+## Hébergement
+
+Adresse publique : https://myrechargeve.pages.dev (Cloudflare Pages). `cloudflare.yml` publie à chaque envoi sur `main` et après chaque recensement des bornes, avec les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`. L'ancienne adresse GitHub Pages affiche un message de déménagement.
