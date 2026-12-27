@@ -3,7 +3,9 @@
 (() => {
   const BASE = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/';
   // France : base nationale IRVE, chaque semaine. Reste de l'Europe : 50 kW et plus, OpenStreetMap, chaque mois.
-  const SOURCES = [{ url: `${BASE}bornes-data/`, europe: false }, { url: `${BASE}bornes-europe/`, europe: true }];
+  // Sur Cloudflare, ces données sont publiées avec l'application (cloudflare.yml) ; l'ancienne adresse GitHub les lit dans les branches.
+  const GITHUB = location.hostname.endsWith('.github.io');
+  const SOURCES = [{ url: GITHUB ? `${BASE}bornes-data/` : 'bornes/france/', europe: false }, { url: GITHUB ? `${BASE}bornes-europe/` : 'bornes/europe/', europe: true }];
   const LIVE = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/bornes-etat/etat.json';
   const MAX_AGE = 30; // minutes, identique à tools/build_etat.py
   const TILE = 0.2; // identique à tools/build_bornes.py

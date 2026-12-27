@@ -1,0 +1,45 @@
+name: Publication Cloudflare
+# Publie l'application et les données des bornes sur Cloudflare Pages.
+# Secrets nécessaires : CLOUDFLARE_API_TOKEN (droit « Cloudflare Pages : Modifier ») et CLOUDFLARE_ACCOUNT_ID
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['tools/**', '.github/workflows/[bev]*.yml', 'LISEZMOI.md']
+  workflow_run:
+    workflows: ['Données des bornes', 'Bornes rapides en Europe']
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: app, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: bornes-data, path: france, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: bornes-europe, path: europe, persist-credentials: false }
+      - name: Assembler le site
+        run: |
+          mkdir -p site/bornes
+          rsync -a --exclude '.*' --exclude tools --exclude LISEZMOI.md app/ site/
+          rsync -a --exclude '.*' --exclude prises.json france/ site/bornes/france/
+          rsync -a --exclude '.*' europe/ site/bornes/europe/
+          test -s site/index.html && test -s site/bornes/france/index.json && test -s site/bornes/europe/index.json
+          n=$(find site -type f | wc -l); du -sh site; echo "$n fichiers"
+          test "$n" -lt 20000
+      - name: Publier
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx --yes wrangler@4 pages project list | grep -q ' myrechargeve ' ||
+            npx --yes wrangler@4 pages project create myrechargeve --production-branch main
+          npx --yes wrangler@4 pages deploy site --project-name myrechargeve --branch main --commit-dirty=true
+          npx --yes wrangler@4 pages project list
