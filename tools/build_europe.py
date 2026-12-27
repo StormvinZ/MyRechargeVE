@@ -76,7 +76,8 @@ def build(elements):
         for names in SOCKETS:
             values = [count(t.get(f'socket:{n}')) for n in names]
             types.append(sum(v for v in values if v > 0) or min(values))
-        n = max(0, count(t.get('capacity'))) or sum(v for v in types if v > 0)
+        # Sans capacité déclarée : le connecteur le plus nombreux donne le minimum de places
+        n = max(0, count(t.get('capacity'))) or max(0, *types)
         street = ' '.join(filter(None, (t.get('addr:housenumber'), t.get('addr:street'))))
         city = ' '.join(filter(None, (t.get('addr:postcode'), t.get('addr:city'))))
         # Les bornes voisines d'un même réseau forment une station

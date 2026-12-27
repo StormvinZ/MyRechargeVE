@@ -2,7 +2,7 @@
 /* ---------- carte des bornes (France et bornes rapides d'Europe) ---------- */
 (() => {
   const BASE = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/';
-  // France : base nationale IRVE, chaque semaine. Reste de l'Europe : 50 kW et plus, OpenStreetMap, chaque mois.
+  // France : base nationale IRVE, chaque semaine. Reste de l'Europe : 22 kW et plus, OpenStreetMap, chaque mois.
   // Sur Cloudflare, ces données sont publiées avec l'application (cloudflare.yml) ; l'ancienne adresse GitHub les lit dans les branches.
   const GITHUB = location.hostname.endsWith('.github.io');
   const SOURCES = [{ url: GITHUB ? `${BASE}bornes-data/` : 'bornes/france/', europe: false }, { url: GITHUB ? `${BASE}bornes-europe/` : 'bornes/europe/', europe: true }];
@@ -71,8 +71,9 @@
       time: new Date(oldest * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) };
   }
   // En Europe, puissance absente = réseau toujours au-dessus de 50 kW (voir tools/build_europe.py)
-  const kwText = s => s[6] ? `, jusqu’à ${num(s[6])} kW` : s.europe ? ', plus de 50 kW' : '';
-  const plugCount = s => s[5] ? `${s[5]} prise${s[5] > 1 ? 's' : ''}` : 'Nombre de prises non renseigné';
+  const kwText = s => s[6] ? `, ${num(s[6])} kW maximum` : s.europe ? ', plus de 50 kW' : '';
+  // Places = voitures en charge en même temps ; une place peut proposer plusieurs connecteurs
+  const plugCount = s => s[5] ? `${s[5]} place${s[5] > 1 ? 's' : ''} de charge` : 'Nombre de places non renseigné';
   function availabilityText(s) {
     if (s.europe) return '<span class="free">Disponibilité non suivie hors de France</span>';
     const a = availability(s);
@@ -85,10 +86,10 @@
     const [lat, lon, brand, name, address, n, kw, types, hours, price, access, free] = s;
     const plugs = types.map((v, i) => v > 0 ? `${v} ${PLUGS[i]}` : v ? PLUGS[i] : '').filter(Boolean).join(', ');
     return `<b>${esc(brand || name || 'Borne de recharge')}</b>
-      ${name && name !== brand ? `<br>${esc(name)}` : ''}<br>${esc(address)}
+      ${name && name !== brand ? `<br>${esc(name)}` : ''}${address ? `<br>${esc(address)}` : ''}
       <br><strong>${plugCount(s)}</strong>${kwText(s)}
       <br>${availabilityText(s)}
-      ${plugs ? `<br>${esc(plugs)}` : ''}
+      ${plugs ? `<br>Connecteurs : ${esc(plugs)}` : ''}
       ${hours ? `<br>Horaires : ${esc(hours)}` : ''}${access ? `<br>${esc(access)}` : ''}
       <br>${price ? `Tarif : ${esc(price)}` : free ? 'Gratuit (déclaré)' : 'Tarif non renseigné'}
       <br><a href="https://www.google.com/maps/dir/?api=1&destination=${Number(lat)},${Number(lon)}" target="_blank" rel="noopener noreferrer">Itinéraire</a>`;
@@ -123,7 +124,7 @@
     const abroad = shown.some(({ s }) => s.europe);
     const { date } = (SOURCES.find(x => x.index && x.europe === (abroad && shown.every(({ s }) => s.europe))) || SOURCES.find(x => x.index)).index;
     const when = fmt(parse(date), { day: 'numeric', month: 'long' });
-    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 50 kW et plus seulement.' : ''}`);
+    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus seulement.' : ''}`);
     $('mapList').innerHTML = shown.slice(0, MAX_LIST).map(({ s, km }, i) => `<li><button type="button" data-i="${i}">
       <b>${esc(s[2] || s[3] || 'Borne')}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
       <small>${plugCount(s)}${kwText(s)}<br>${availabilityText(s)}<br>${esc(s[4])}</small></button></li>`).join('');
