@@ -1,0 +1,24 @@
+name: Liste des villes
+# À lancer à la main : prépare la liste des villes d'Europe dans la branche « villes-data », à recopier dans villes.txt
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/build_villes.py']
+permissions:
+  contents: write
+jobs:
+  villes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir out && python3 tools/build_villes.py out/villes.txt && gzip -k out/villes.txt && ls -l out && rm out/*.gz
+      - run: |
+          cd out
+          git init -q -b villes-data
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "Villes d'Europe"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" villes-data
