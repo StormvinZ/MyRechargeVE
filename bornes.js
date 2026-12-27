@@ -135,8 +135,8 @@
   function open() {
     if (map) { map.invalidateSize(); return refresh(); }
     map = L.map('map', { preferCanvas: true }).setView([46.6, 2.4], 5);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-      attribution: '© contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 19,
+      attribution: '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a>' }).addTo(map);
     layer = L.layerGroup().addTo(map);
     me = L.layerGroup().addTo(map);
     map.on('moveend', refresh);
