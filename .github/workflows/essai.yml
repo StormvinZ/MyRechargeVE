@@ -1,0 +1,23 @@
+name: Essai carte
+on: { push: { branches: [disponibilite] } }
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm init -y >/dev/null; npm i playwright >/dev/null; npx playwright install --with-deps chromium >/dev/null
+          cat > t.js <<'X'
+          const {chromium,devices}=require('playwright');(async()=>{
+          const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const c=await b.newContext({viewport:{width:390,height:800},locale:'fr-FR',timezoneId:'Europe/Paris'});const p=await c.newPage();
+          p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log('CONSOLE',m.text()));p.on('requestfailed',r=>console.log('ECHEC',r.url(),r.failure().errorText));
+          await p.goto('https://stormvinz.github.io/MyRechargeVE/');await p.waitForTimeout(1000);if(await p.isVisible('#news'))await p.click('#news .primary');
+          await p.click('[data-view=bornes]');await p.waitForTimeout(6000);
+          require('fs').mkdirSync('out');
+          for(const [i,q] of ['Bruxelles','Valence','Munich','Amiens'].entries()){await p.fill('#mCity',q);await p.click('.search [type=submit]');await p.waitForTimeout(7000);
+          console.log('RES',q,await p.textContent('#mapInfo'),'|',await p.textContent('#mapHits'),'|',await p.evaluate(()=>[!!document.querySelector('.maplibregl-canvas'),document.querySelector('.leaflet-control-attribution').textContent].join()));await p.screenshot({path:'out/'+i+'.png'})}
+          await b.close()})()
+          X
+          node t.js
+          cd out && git init -q -b essai-captures && git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com && git add -A && git commit -qm captures && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" essai-captures
