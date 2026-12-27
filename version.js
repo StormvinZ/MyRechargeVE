@@ -1,7 +1,8 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 const CHANGES = [
+  { version: '1.4.2', date: '2026-12-27', items: ['Classeur Google Sheets : avec le nouveau script, l’onglet se crée tout seul et peut être renommé. Rien à changer si votre synchronisation fonctionne.'] },
   { version: '1.4.0', date: '2026-12-27', items: ['Nouvelle adresse : myrechargeve.pages.dev. Depuis l’ancienne, exportez vos recharges puis restaurez-les dans la nouvelle.'] },
   { version: '1.3.0', date: '2026-12-27', items: [
     'Onglet « Bornes » : nouvelle carte, plus nette, avec les noms en français.',

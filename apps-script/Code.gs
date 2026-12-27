@@ -1,7 +1,7 @@
 // Synchronisation de l'application MyRechargeVE avec ce classeur.
 // 1. Remplacez CHANGEZ-MOI par un code secret long, rien qu'à vous.
 const CODE_SECRET = 'CHANGEZ-MOI';
-const FEUILLE = 'Cout rechage Marvel'; // nom exact de l'onglet
+const FEUILLE = 'Histo_Recharges'; // onglet des recharges, créé au besoin
 
 // Diagnostic : ouvrez l'adresse /exec dans un navigateur.
 function doGet() {
@@ -10,8 +10,16 @@ function doGet() {
     'Script en ligne.',
     'Code secret : ' + (CODE_SECRET === 'CHANGEZ' + '-MOI' ? 'À CHOISIR' : 'défini'),
     'Classeur : ' + (ss ? 'relié' : 'NON RELIÉ (créez le script depuis le classeur : Extensions > Apps Script)'),
-    'Onglet « ' + FEUILLE + ' » : ' + (ss && ss.getSheetByName(FEUILLE) ? 'trouvé' : 'INTROUVABLE')
+    'Onglet des recharges : ' + (ss && trouver(ss) ? '« ' + trouver(ss).getName() + ' »' : 'absent, il sera créé à la première synchronisation')
   ].join('\n'));
+}
+
+// Onglet par son nom ou, s'il a été renommé, par ses titres de colonnes.
+function trouver(ss) {
+  return ss.getSheetByName(FEUILLE) || ss.getSheets().filter(function (s) {
+    const t = s.getRange(1, 6, 1, 2).getValues()[0];
+    return t[0] === 'ID' && t[1] === 'Heure début';
+  })[0] || null;
 }
 
 function doPost(e) {
@@ -24,8 +32,14 @@ function doPost(e) {
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (!ss) throw new Error('Script non relié au classeur : créez-le depuis Extensions > Apps Script.');
-    const sh = ss.getSheetByName(FEUILLE);
-    if (!sh) throw new Error('Onglet « ' + FEUILLE + ' » introuvable dans le classeur.');
+    let sh = trouver(ss);
+    if (!sh) {
+      // Un onglet disparu après coup n'est pas recréé vide : cela effacerait les recharges de l'application
+      if (!req.first) throw new Error('Onglet « ' + FEUILLE + ' » introuvable dans le classeur.');
+      sh = ss.insertSheet(FEUILLE);
+      sh.getRange(1, 1, 1, 5).setValues([['DATE', 'Quantité (kWh)', 'Tarif (€/kWh)', 'Chargeur', 'Coût total (€)']]);
+      sh.setFrozenRows(1);
+    }
     const titre = String(sh.getRange('F1').getValue());
     if (titre === '') sh.getRange('F1').setValue('ID');
     else if (titre !== 'ID') throw new Error('La colonne F est déjà utilisée. Libérez-la : elle sert à identifier les recharges.');

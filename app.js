@@ -421,15 +421,21 @@ async function sync(force = false) {
   if (!url || (!force && !state.pending.length && !syncError && age >= 0 && age < SYNC_PAUSE)) return renderSync();
   if (syncing) { again = true; return; }
   syncing = true; syncError = ''; renderSync();
-  const ops = state.pending.slice();
+  // Premier contact avec ce classeur : on lit d'abord, puis on y ajoute ce qui n'existe que sur l'appareil
+  const first = !state.syncedAt;
+  const ops = first ? [] : state.pending.slice(0, 40); // par lots, pour rester sous le délai d'attente
   try {
     // « text/plain » évite la requête préliminaire CORS, qu'Apps Script ne gère pas
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, ops }), signal: AbortSignal.timeout(30000) });
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, ops, first }), signal: AbortSignal.timeout(30000) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
     state.pending = state.pending.slice(ops.length);
     // Le classeur fait foi, puis on rejoue ce qui a été saisi pendant l'envoi
     let charges = data.charges;
+    if (first) {
+      const known = new Set([...charges.map(c => c.id), ...state.pending.map(op => op.type === 'delete' ? op.id : op.charge.id)]);
+      state.charges.forEach(charge => { if (!known.has(charge.id)) state.pending.push({ type: 'upsert', charge }); });
+    }
     for (const op of state.pending) {
       const id = op.type === 'delete' ? op.id : op.charge.id;
       charges = charges.filter(c => c.id !== id);
@@ -437,6 +443,7 @@ async function sync(force = false) {
     }
     state.charges = charges;
     state.syncedAt = Date.now();
+    if (state.pending.length) again = true;
     persist();
   } catch (err) {
     syncError = !navigator.onLine ? 'Hors ligne. Les saisies partiront au retour du réseau.'
@@ -489,6 +496,7 @@ $('settings').addEventListener('submit', e => {
   e.preventDefault();
   const url = $('url').value.trim();
   if (url && !SCRIPT_URL.test(url)) return void ($('syncInfo').textContent = 'L’adresse doit commencer par https://script.google.com/ et finir par /exec.');
+  if (url !== state.settings.url) state.syncedAt = 0;
   state.settings.url = url;
   state.settings.token = $('token').value.trim();
   persist(); toast('Connexion enregistrée'); syncError = ''; renderSync(); sync(true);
@@ -569,6 +577,7 @@ $('importFile').addEventListener('change', async () => {
   const ids = new Set(state.charges.map(c => c.id));
   state.charges = state.charges.concat(charges.filter(c => !ids.has(c.id)));
   state.pending = data.pending.filter(validOp).concat(state.pending);
+  if (url !== state.settings.url || charges.length) state.syncedAt = 0;
   state.settings = { url, token: String(s.token || ''), tariff: s.tariff, hours: s.hours, kva: s.kva, tempo: s.tempo };
   migrate();
   syncError = '';

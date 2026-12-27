@@ -6,7 +6,7 @@ Comptez une dizaine de minutes, de préférence sur un ordinateur.
 
 ## 1. Relier le classeur Google Sheets
 
-1. Ouvrez le classeur « COUT & RECHARGE VE », puis **Extensions > Apps Script**.
+1. Ouvrez un classeur Google Sheets, puis **Extensions > Apps Script**.
 2. Remplacez tout le contenu de `Code.gs` par celui du fichier `apps-script/Code.gs`.
 3. Remplacez `CHANGEZ-MOI` par un code secret long (20 caractères ou plus), puis enregistrez.
 4. **Déployer > Nouveau déploiement > Application Web**
