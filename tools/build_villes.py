@@ -43,7 +43,8 @@ def line(e, country):
         if len(key) >= 2 and key not in seen:
             seen.add(key)
             names.append(re.sub(r'[|\t\n]', ' ', value).strip())
-    digits = re.sub(r'\D', '', re.split(r'[,.;(]\d{0,2}(?!\d)', t.get('population', ''))[0])
+    number = re.search(r"\d{1,3}(?:[ .,'\u00a0\u202f]\d{3})+(?!\d)|\d+", t.get('population', ''))
+    digits = re.sub(r'\D', '', number[0]) if number else ''
     return names and '\t'.join(('|'.join(names), f"{e['lat']:.4f}", f"{e['lon']:.4f}", digits[:8] or '0', country.lower()))
 
 
