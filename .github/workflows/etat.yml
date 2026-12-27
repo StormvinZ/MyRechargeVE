@@ -2,7 +2,7 @@ name: Disponibilité des bornes
 # Toutes les 15 minutes environ, publie les états temps réel dans la branche « bornes-etat »
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '11,26,41,56 * * * *'
   workflow_dispatch:
   workflow_run:
     workflows: ['Données des bornes']

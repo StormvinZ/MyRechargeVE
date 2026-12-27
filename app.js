@@ -334,7 +334,7 @@ function compute(changed) {
   else if (!manual.price || !(p >= 0)) { if (k > 0 && t >= 0) $('price').value = inputValue(t / k, 4); }
   const k2 = toNumber($('kwh').value), p2 = toNumber($('price').value), t2 = toNumber($('cost').value);
   $('hint').textContent = Math.abs(k2 * p2 - t2) > 0.02
-    ? `kWh × tarif donne ${euro.format(k2 * p2)}. Le total facturé est celui qui compte dans le bilan.` : '';
+    ? `kWh × tarif donne ${euro.format(k2 * p2)}. Le total facturé est celui qui compte dans la synthèse.` : '';
 }
 $('kwh').addEventListener('input', () => compute('kwh'));
 $('price').addEventListener('input', () => { manual.price = $('price').value !== ''; compute('price'); });
@@ -521,7 +521,7 @@ $('copyScript').addEventListener('click', async () => {
 
 function go(view) {
   document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== `view-${view}`);
-  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === (view === 'ajout' ? 'bilan' : view) ? 'page' : 'false'));
   scrollTo(0, 0);
 }
 let toastTimer;
@@ -529,7 +529,7 @@ function toast(msg) {
   $('toast').textContent = msg; $('toast').classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000);
 }
-document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'ajout' && !editing) resetForm(); go(b.dataset.view); }));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'ajout') resetForm(); go(b.dataset.view); }));
 document.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => { period = b.dataset.period; renderDashboard(); }));
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));

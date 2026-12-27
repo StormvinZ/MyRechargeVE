@@ -85,11 +85,12 @@ select{-webkit-appearance:menulist!important;appearance:menulist!important}
 .list .actions button{background:none;border:0;color:var(--blue);padding:8px 0}
 .empty{display:block!important}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{border:0;background:none;min-height:52px;color:var(--muted);border-radius:14px}
 .tabs button[aria-current=page]{color:var(--ink);font-weight:700;background:var(--bg)}
-.tabs .add{background:linear-gradient(100deg,#a6ee3c,#2fd35a)!important;color:var(--ink)}
-.tabs .add svg{width:20px;height:20px;display:block;margin:0 auto;fill:var(--ink)}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:var(--ink)}
+.add svg{width:20px;height:20px;fill:var(--ink)}
+.stage .add:focus-visible{outline-color:#fff}
 #toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:420px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -117,10 +118,11 @@ dialog ol{padding-left:20px}dialog li{margin-bottom:10px}
 dialog a{display:inline-block;margin-top:8px;color:var(--blue)}
 code{background:var(--bg);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
 
-.sign{margin-top:20px;padding:16px;text-align:center;background:var(--ink);color:#fff;border-radius:18px;font-size:.9rem}
-.sign a{color:#fff;font-weight:600}.sign p{margin:8px 0}
-.sign .own{border-radius:20px}
-.sign .ic{display:inline-flex;width:44px;height:44px;margin:3px;align-items:center;justify-content:center;border-radius:14px;background:var(--blue)}
+.sign{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px;padding:8px 12px;text-align:center;background:var(--ink);color:#fff;border-radius:18px;font-size:.9rem}
+.sign a{color:#fff;font-weight:600}.sign p{margin:0}
+.sign .own{display:block;border-radius:16px}
+.sign .ics{display:flex;justify-content:center;gap:6px;margin:4px 0}
+.sign .ic{display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:14px;background:var(--blue)}
 .sign svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button{padding-inline:0;font-size:.9rem}
 #view-bornes>h2{padding-inline:8px}
