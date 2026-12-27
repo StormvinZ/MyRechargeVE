@@ -9,6 +9,7 @@ on:
     types: [completed]
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: etat
 jobs:
@@ -34,3 +35,17 @@ jobs:
           git add -A
           git commit -qm "États des bornes"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bornes-etat
+      - name: Relancer les recensements en retard (la planification de GitHub n'est pas fiable)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          relancer() {
+            set -- "$1" "$2" $(gh api "repos/$R/actions/workflows/$1/runs?per_page=1" --jq '.workflow_runs[0] | "\(.created_at // "1970-01-01T00:00:00Z") \(.conclusion)"')
+            jours=$2; if [ "$4" = failure ]; then jours=1; fi
+            age=$(( ($(date +%s) - $(date -d "$3" +%s)) / 86400 ))
+            echo "$1 : dernier passage il y a $age jour(s), $4"
+            if [ "$age" -ge "$jours" ]; then gh workflow run "$1" -R "$R" --ref main; fi
+          }
+          relancer bornes.yml 7
+          relancer europe.yml 31

@@ -1,7 +1,12 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const CHANGES = [
+  { version: '1.2.0', date: '2026-12-27', items: [
+    'Onglet « Bornes » : les bornes de 50 kW et plus du reste de l’Europe s’ajoutent à celles de France. Leur disponibilité n’est pas suivie.',
+    'La carte et la recherche de ville ou d’adresse utilisent OpenStreetMap et couvrent toute l’Europe.',
+    'Historique : un bouton « Ajouter » reste visible en haut de la page.',
+  ] },
   { version: '1.1.1', date: '2026-12-27', items: ['Onglet « Bornes » : la carte est maintenant celle de l’IGN (Plan IGN).'] },
   { version: '1.1.0', date: '2026-12-27', items: [
     'L’onglet « Bilan » devient « Synthèse ». Le bouton « Ajouter une recharge » se trouve maintenant dans la tuile bleue.',
