@@ -1,7 +1,8 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const CHANGES = [
+  { version: '1.6.1', date: '2026-12-27', items: ['Réglages : l’aide du classeur Google Sheets présente aussi la sauvegarde CSV, pour ceux qui n’ont pas de compte Google.'] },
   { version: '1.6.0', date: '2026-12-27', items: [
     'Réglages : export et restauration en CSV, pour un tableur, sans compte Google.',
     'Carte des bornes : les variantes d’un même opérateur sont réunies sous un seul nom.',

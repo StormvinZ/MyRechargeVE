@@ -162,3 +162,7 @@ dialog ul{padding-left:20px}dialog small{font-weight:400;color:var(--muted)}
 .legend span{white-space:nowrap}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .duo .primary{margin:0;padding-inline:6px}
+.alt{background:var(--soft,#eaf3ff);border-radius:14px;padding:12px 14px;margin:12px 0 18px}
+.alt p{margin:0}
+.alt .ghost{margin-top:10px;background:#fff}
+#backupTitle:focus{outline:none}

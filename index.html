@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=1.6.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.6.1">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.6.0">
+<link rel="stylesheet" href="styles.css?v=1.6.1">
 </head>
 <body>
 <header class="top">
@@ -200,7 +200,7 @@
     <h2>Réglages</h2>
     <form id="settings" class="panel section sheet" novalidate autocomplete="off">
       <div class="head">
-        <h3>Configuration du classeur Google Sheets</h3>
+        <h3>Classeur Google Sheets ou sauvegarde CSV</h3>
         <button type="button" class="helpBtn" id="helpBtn" aria-haspopup="dialog">Aide</button>
       </div>
       <label for="url">Adresse du script (se termine par /exec)</label>
@@ -235,7 +235,7 @@
     </form>
 
     <div class="panel backup">
-      <h3>Sauvegarde</h3>
+      <h3 id="backupTitle" tabindex="-1">Sauvegarde</h3>
       <p class="hint">Pas de compte Google ? Exportez en CSV pour un tableur (recharges seules). Le JSON garde tout, code secret compris : ne le partagez pas.</p>
       <div class="duo"><button class="primary" type="button" id="exportCsv">Exporter en CSV</button><button class="primary" type="button" id="export">Exporter en JSON</button></div>
       <button class="ghost" type="button" id="importBtn">Restaurer depuis un fichier</button>
@@ -267,7 +267,12 @@
   <button type="button" data-view="reglages">Réglages</button>
 </nav>
 <dialog id="help" aria-labelledby="helpTitle">
-  <h2 id="helpTitle" tabindex="-1" autofocus>Relier votre classeur Google Sheets</h2>
+  <h2 id="helpTitle" tabindex="-1" autofocus>Classeur Google Sheets ou sauvegarde CSV</h2>
+  <div class="alt">
+    <p><b>Pas de compte Google ?</b> Passez cette configuration : l’application fonctionne sans, et vos recharges restent sur cet appareil. Exportez-les de temps en temps en CSV, lisible dans Excel ou LibreOffice. « Restaurer depuis un fichier » les remet dans l’application.</p>
+    <button class="ghost" type="button" id="toBackup">Aller à la sauvegarde CSV</button>
+  </div>
+  <h3>Relier un classeur Google Sheets</h3>
   <ol>
     <li>Sur un ordinateur, ouvrez votre classeur, puis <b>Extensions &gt; Apps Script</b>.</li>
     <li>Effacez tout le contenu de <code>Code.gs</code> et collez le script.
@@ -310,12 +315,12 @@
   <button type="button" id="noticeLater">Plus tard</button>
 </div>
 <div id="toast" role="status"></div>
-<script src="version.js?v=1.6.0"></script>
-<script src="reseaux.js?v=1.6.0"></script>
-<script src="tarifs.js?v=1.6.0"></script>
-<script src="app.js?v=1.6.0"></script>
+<script src="version.js?v=1.6.1"></script>
+<script src="reseaux.js?v=1.6.1"></script>
+<script src="tarifs.js?v=1.6.1"></script>
+<script src="app.js?v=1.6.1"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="bornes.js?v=1.6.0"></script>
-<script src="maj.js?v=1.6.0"></script>
+<script src="bornes.js?v=1.6.1"></script>
+<script src="maj.js?v=1.6.1"></script>
 </body>
 </html>

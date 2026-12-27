@@ -518,6 +518,11 @@ $('checkNow').addEventListener('click', () => checkTariffs(true));
 
 /* ---------- aide ---------- */
 $('helpBtn').addEventListener('click', () => $('help').showModal());
+$('toBackup').addEventListener('click', () => {
+  $('help').close();
+  $('backupTitle').closest('.panel').scrollIntoView({ block: 'center' });
+  $('backupTitle').focus({ preventScroll: true });
+});
 $('copyScript').addEventListener('click', async () => {
   try {
     const res = await fetch('apps-script/Code.gs');
