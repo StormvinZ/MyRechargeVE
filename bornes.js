@@ -2,11 +2,13 @@
 /* ---------- carte des bornes (base nationale IRVE, préparée chaque semaine) ---------- */
 (() => {
   const DATA = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/bornes-data/';
+  const LIVE = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/bornes-etat/etat.json';
+  const MAX_AGE = 30; // minutes, identique à tools/build_etat.py
   const TILE = 0.2; // identique à tools/build_bornes.py
   const PLUGS = ['Type 2', 'Combo CCS', 'CHAdeMO', 'Prise domestique'];
   const MIN_ZOOM = 11, MAX_MARKERS = 300, MAX_LIST = 20;
   const tiles = new Map();
-  let map, layer, me, origin, index, shown = [];
+  let map, layer, me, origin, index, shown = [], live = null, liveAt = 0;
 
   const status = text => { $('mapInfo').textContent = text; };
   const getJson = async url => {
@@ -24,12 +26,39 @@
   };
   const colorOf = kw => kw >= 50 ? '#e8710a' : kw >= 22 ? '#0a9f6b' : '#0b6fe0';
 
+  // États relevés toutes les 15 minutes environ, relus au plus toutes les 5 minutes
+  async function loadLive() {
+    if (Date.now() - liveAt < 5 * 60000) return;
+    liveAt = Date.now();
+    try { live = await getJson(LIVE); } catch (e) { liveAt = 0; }
+  }
+  // Prises dont l'état date de moins de 30 minutes ; null si aucune
+  function availability(s) {
+    const found = live && s[12] && live.s[s[12]];
+    if (!found) return null;
+    const now = Date.now() / 60000, count = { L: 0, O: 0, H: 0 };
+    let oldest = Infinity;
+    [...found[0]].forEach((letter, i) => {
+      const t = live.t - found[1][i];
+      if (now - t <= MAX_AGE) { count[letter]++; oldest = Math.min(oldest, t); }
+    });
+    return oldest === Infinity ? null : { ...count, unknown: Math.max(0, s[5] - count.L - count.O - count.H),
+      time: new Date(oldest * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) };
+  }
+  function availabilityText(s) {
+    const a = availability(s);
+    if (!a) return '<span class="free">État inconnu</span>';
+    const rest = [a.O && `${a.O} occupée${a.O > 1 ? 's' : ''}`, a.H && `${a.H} hors service`, a.unknown && `${a.unknown} à l’état inconnu`].filter(Boolean).join(', ');
+    return `<span class="free ${a.L ? 'yes' : a.unknown ? '' : 'no'}">${a.L} libre${a.L > 1 ? 's' : ''} sur ${s[5]}</span>${rest ? ` (${rest})` : ''}, relevé à ${a.time}`;
+  }
+
   function details(s) {
     const [lat, lon, brand, name, address, n, kw, types, hours, price, access, free] = s;
     const plugs = types.map((v, i) => v ? `${v} ${PLUGS[i]}` : '').filter(Boolean).join(', ');
     return `<b>${esc(brand || name || 'Borne de recharge')}</b>
       ${name && name !== brand ? `<br>${esc(name)}` : ''}<br>${esc(address)}
       <br><strong>${n} prise${n > 1 ? 's' : ''}</strong>${kw ? `, jusqu’à ${num(kw)} kW` : ''}
+      <br>${availabilityText(s)}
       ${plugs ? `<br>${esc(plugs)}` : ''}
       ${hours ? `<br>Horaires : ${esc(hours)}` : ''}${access ? `<br>${esc(access)}` : ''}
       <br>${price ? `Tarif : ${esc(price)}` : free ? 'Gratuit (déclaré)' : 'Tarif non renseigné'}
@@ -46,7 +75,8 @@
       for (let y = Math.floor(b.getSouth() / TILE); y <= Math.floor(b.getNorth() / TILE); y++)
         for (let x = Math.floor(b.getWest() / TILE); x <= Math.floor(b.getEast() / TILE); x++)
           if (known.has(`${y}_${x}`)) keys.push(`${y}_${x}`);
-      const all = (await Promise.all(keys.map(tile))).flat().filter(s => b.contains([s[0], s[1]]));
+      const [found] = await Promise.all([Promise.all(keys.map(tile)), loadLive()]);
+      const all = found.flat().filter(s => b.contains([s[0], s[1]]));
       draw(all);
     } catch (e) {
       status(navigator.onLine ? 'Données des bornes indisponibles pour le moment.' : 'La carte nécessite une connexion.');
@@ -74,7 +104,7 @@
     status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.`);
     $('mapList').innerHTML = shown.slice(0, MAX_LIST).map(({ s, km }, i) => `<li><button type="button" data-i="${i}">
       <b>${esc(s[2] || s[3] || 'Borne')}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
-      <small>${s[5]} prise${s[5] > 1 ? 's' : ''}${s[6] ? `, jusqu’à ${num(s[6])} kW` : ''}<br>${esc(s[4])}</small></button></li>`).join('');
+      <small>${s[5]} prise${s[5] > 1 ? 's' : ''}${s[6] ? `, jusqu’à ${num(s[6])} kW` : ''}<br>${availabilityText(s)}<br>${esc(s[4])}</small></button></li>`).join('');
   }
 
   function locate() {
@@ -103,7 +133,7 @@
   }
 
   function open() {
-    if (map) return map.invalidateSize();
+    if (map) { map.invalidateSize(); return refresh(); }
     map = L.map('map', { preferCanvas: true }).setView([46.6, 2.4], 5);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
       attribution: '© contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
@@ -114,6 +144,7 @@
     locate();
   }
 
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('view-bornes').hidden) refresh(); });
   document.querySelector('[data-view=bornes]').addEventListener('click', open);
   $('locate').addEventListener('click', locate);
   $('mapSearch').addEventListener('submit', search);

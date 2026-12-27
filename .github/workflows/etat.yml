@@ -1,0 +1,36 @@
+name: Disponibilité des bornes
+# Toutes les 15 minutes environ, publie les états temps réel dans la branche « bornes-etat »
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Données des bornes']
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: etat
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Télécharger les états et la liste des prises
+        run: |
+          curl -fsSL --retry 3 -o dyn.csv https://transport.data.gouv.fr/resources/84098/download
+          curl -fsSL --retry 3 -o prises.json "https://raw.githubusercontent.com/${{ github.repository }}/bornes-data/prises.json"
+      - name: Rattacher les états aux stations
+        run: mkdir out && python3 tools/build_etat.py dyn.csv prises.json out/etat.json
+      - name: Publier dans la branche bornes-etat (remplacée à chaque fois)
+        run: |
+          cd out
+          git init -q -b bornes-etat
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "États des bornes"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bornes-etat

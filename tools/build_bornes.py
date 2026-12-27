@@ -49,14 +49,16 @@ def build(rows):
         key = (round(pos[0], 4), round(pos[1], 4), brand.casefold())
         pdc = (row.get('id_pdc_itinerance') or '').strip()
         if not pdc.upper().startswith('FR') and not (len(pdc) > 8 and pdc[:2].isalpha()):
-            pdc = f'ligne{n}'  # « Non concerné » et assimilés
+            pdc = f'ligne{n}'  # « Non concerné » et assimilés : pas de disponibilité possible
         if pdc in seen:
             continue
         seen.add(pdc)
         s = stations.setdefault(key, {
             'pos': pos, 'brand': brand, 'name': (row.get('nom_station') or '').strip(),
             'address': (row.get('adresse_station') or '').strip(), 'n': 0, 'kw': 0, 'types': [0] * 4,
-            'hours': (row.get('horaires') or '').strip(), 'price': '', 'access': (row.get('condition_acces') or '').strip(), 'free': 0})
+            'hours': (row.get('horaires') or '').strip(), 'price': '', 'access': (row.get('condition_acces') or '').strip(), 'free': 0, 'ids': []})
+        if not pdc.startswith('ligne'):
+            s['ids'].append(pdc)
         s['n'] += 1
         s['kw'] = max(s['kw'], power(row.get('puissance_nominale')))
         for i, column in enumerate(TYPES):
@@ -72,11 +74,15 @@ def write(stations, out):
         lat, lon = s['pos']
         tiles.setdefault(f'{math.floor(lat / TILE)}_{math.floor(lon / TILE)}', []).append(
             [round(lat, 5), round(lon, 5), s['brand'], s['name'], s['address'], s['n'], round(s['kw'], 1),
-             s['types'], s['hours'], s['price'], s['access'], int(s['free'])])
+             s['types'], s['hours'], s['price'], s['access'], int(s['free']),
+             s['ids'][0] if s['ids'] else ''])
     os.makedirs(os.path.join(out, 'tuiles'), exist_ok=True)
     for key, items in tiles.items():
         with open(os.path.join(out, 'tuiles', f'{key}.json'), 'w', encoding='utf-8') as f:
             json.dump(items, f, ensure_ascii=False, separators=(',', ':'))
+    # Prises de chaque station, pour rattacher les états relevés par build_etat.py
+    with open(os.path.join(out, 'prises.json'), 'w', encoding='utf-8') as f:
+        json.dump([s['ids'] for s in stations.values() if s['ids']], f, separators=(',', ':'))
     index = {'date': date.today().isoformat(), 'stations': len(stations),
              'points': sum(s['n'] for s in stations.values()), 'tiles': sorted(tiles)}
     with open(os.path.join(out, 'index.json'), 'w', encoding='utf-8') as f:

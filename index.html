@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -157,7 +157,7 @@
     <div id="map"></div>
     <p class="hint legend"><i style="background:#0b6fe0"></i>moins de 22 kW <i style="background:#0a9f6b"></i>22 à 49 kW <i style="background:#e8710a"></i>50 kW et plus</p>
     <ul id="mapList"></ul>
-    <p class="hint">Source : base nationale des IRVE (transport.data.gouv.fr, Licence Ouverte). Informations déclarées par les opérateurs ; la disponibilité des prises n’est pas indiquée.</p>
+    <p class="hint">Source : base nationale des IRVE (transport.data.gouv.fr, Licence Ouverte). Informations déclarées par les opérateurs. Disponibilité actualisée toutes les 15 minutes environ ; « État inconnu » si l’opérateur n’a rien publié depuis 30 minutes.</p>
   </section>
 
   <section id="view-historique" class="view" hidden>
@@ -258,9 +258,9 @@
   <form method="dialog"><button class="primary">Fermer</button></form>
 </dialog>
 <div id="toast" role="status"></div>
-<script src="tarifs.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="tarifs.js?v=13"></script>
+<script src="app.js?v=13"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="bornes.js?v=12"></script>
+<script src="bornes.js?v=13"></script>
 </body>
 </html>

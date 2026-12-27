@@ -136,3 +136,6 @@ code{background:var(--bg);border-radius:4px;padding:0 4px;overflow-wrap:anywhere
 #mapList{list-style:none;padding:0;margin:8px 0}
 #mapList button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 #mapList small{grid-column:1/-1;color:var(--muted)}
+.free{font-weight:600;color:var(--muted)}
+.free.yes{color:#08724d}
+.free.no{color:#a3200f}
