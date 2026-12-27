@@ -10,7 +10,7 @@
   const MAX_AGE = 30; // minutes, identique à tools/build_etat.py
   const TILE = 0.2; // identique à tools/build_bornes.py
   const PLUGS = ['Type 2', 'Combo CCS', 'CHAdeMO', 'Prise domestique'];
-  const MIN_ZOOM = 11, MAX_MARKERS = 300, MAX_LIST = 20;
+  const MIN_ZOOM = 11, MAX_MARKERS = 300, UNKNOWN_ZOOM = 14, MAX_UNKNOWN = 50, MAX_LIST = 20;
   const tiles = new Map();
   let map, layer, me, origin, shown = [], hits = [], live = null, liveAt = 0;
 
@@ -116,18 +116,22 @@
     const from = origin || [map.getCenter().lat, map.getCenter().lng];
     shown = all.filter(s => powerOf(s) >= min && (plug === '' || s[7][plug] !== 0) && (!keep || s[2] === keep))
       .map(s => ({ s, km: distance(from, s) })).sort((a, b) => a.km - b.km);
+    // De loin, trop de stations de puissance inconnue cacheraient les autres
+    const unknown = shown.filter(({ s }) => !s[6]).length;
+    const hidden = map.getZoom() < UNKNOWN_ZOOM && unknown > MAX_UNKNOWN ? unknown : 0;
+    if (hidden) shown = shown.filter(({ s }) => s[6]);
     const open = layer.getLayers().some(m => m.isPopupOpen());
     if (!open) {
       layer.clearLayers();
-      shown.slice(0, MAX_MARKERS).forEach(({ s }) => {
-        s.marker = L.marker([s[0], s[1]], { icon: iconOf(powerOf(s)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true })
+      [...shown].sort((a, b) => !a.s[6] - !b.s[6]).slice(0, MAX_MARKERS).forEach(({ s }) => {
+        s.marker = L.marker([s[0], s[1]], { icon: iconOf(powerOf(s)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true, zIndexOffset: s[6] ? 1000 : 0 })
           .bindPopup(details(s), { maxWidth: 260 }).addTo(layer);
       });
     }
     const abroad = shown.some(({ s }) => s.europe);
     const { date } = (SOURCES.find(x => x.index && x.europe === (abroad && shown.every(({ s }) => s.europe))) || SOURCES.find(x => x.index)).index;
     const when = fmt(parse(date), { day: 'numeric', month: 'long' });
-    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus, ou puissance inconnue.' : ''}`);
+    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (${MAX_MARKERS} sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus, ou puissance inconnue.' : ''}${hidden ? ` Zoomez pour voir ${hidden} stations de puissance inconnue.` : ''}`);
     $('mapList').innerHTML = shown.slice(0, MAX_LIST).map(({ s, km }, i) => `<li><button type="button" data-i="${i}">
       <b>${esc(s[2] || s[3] || 'Borne')}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
       <small>${plugCount(s)}${kwText(s)}<br>${availabilityText(s)}<br>${esc(s[4])}</small></button></li>`).join('');
