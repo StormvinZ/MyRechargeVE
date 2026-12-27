@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Recense les bornes de 50 kW et plus d'Europe hors de France, d'après OpenStreetMap (ODbL).
+
+Usage : python3 build_europe.py dossier_de_sortie
+"""
+import json, os, re, sys, time, urllib.parse, urllib.request
+
+from build_bornes import power, write
+
+COUNTRIES = ('AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FO GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT '
+             'NL NO PL PT RO RS SE SI SK SM UA XK').split()
+SERVERS = ('https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter')
+MIN_KW = 50
+# Même ordre que TYPES dans build_bornes.py ; -1 = présente, nombre inconnu
+SOCKETS = (('type2', 'type2_cable'), ('type2_combo', 'tesla_supercharger_ccs'), ('chademo',), ('typee', 'schuko'))
+ACCESS = {'customers': 'Réservé aux clients', 'permissive': '', 'yes': ''}
+
+
+def fetch(country):
+    query = (f'[out:json][timeout:300];area["ISO3166-1"="{country}"]["admin_level"="2"]->.a;'
+             'nwr["amenity"="charging_station"](area.a);out center tags;')
+    for attempt in range(6):
+        request = urllib.request.Request(SERVERS[attempt % 2], urllib.parse.urlencode({'data': query}).encode(),
+                                         {'User-Agent': 'MyRechargeVE (github.com/StormvinZ/MyRechargeVE)'})
+        try:
+            with urllib.request.urlopen(request, timeout=360) as r:
+                data = json.load(r)
+            if 'remark' not in data:  # « remark » signale une réponse incomplète
+                return data['elements']
+            print(country, data['remark'][:150])
+        except (OSError, ValueError) as e:
+            print(country, 'essai', attempt + 1, e)
+        time.sleep(20 * (attempt + 1))
+    sys.exit(f'{country} : données indisponibles, publication annulée.')
+
+
+def output(tags):
+    """Puissance la plus élevée déclarée, en kW (0 si inconnue)."""
+    best = 0
+    for key, value in tags.items():
+        if key in ('charging_station:output', 'maxpower') or re.fullmatch(r'socket:[^:]+:output', key):
+            for number, unit in re.findall(r'(\d+(?:[.,]\d+)?)\s*([a-zA-Z]*)', value):
+                kw = power(number)
+                if unit.lower() in ('w', 'va'):
+                    kw = float(number.replace(',', '.')) / 1000
+                elif unit.lower() not in ('', 'kw', 'kva', 'kwh', 'x'):
+                    continue
+                best = max(best, kw if unit.lower() != 'x' else 0)  # « 2 x 150 kW »
+    return best if best <= 1000 else 0
+
+
+def count(value):
+    if value in (None, '', 'no', '0'):
+        return 0
+    return int(value) if value.isdigit() and int(value) < 500 else -1
+
+
+def build(elements):
+    stations = {}
+    for e in elements:
+        t, pos = e.get('tags', {}), e.get('center') or e
+        if t.get('access') in ('private', 'no') or t.get('motorcar') == 'no' or 'lat' not in pos:
+            continue
+        kw = output(t)
+        if kw < MIN_KW:
+            continue
+        brand = (t.get('brand') or t.get('network') or t.get('operator') or '').strip()
+        types = []
+        for names in SOCKETS:
+            values = [count(t.get(f'socket:{n}')) for n in names]
+            types.append(sum(v for v in values if v > 0) or min(values))
+        n = max(0, count(t.get('capacity'))) or sum(v for v in types if v > 0)
+        street = ' '.join(filter(None, (t.get('addr:housenumber'), t.get('addr:street'))))
+        city = ' '.join(filter(None, (t.get('addr:postcode'), t.get('addr:city'))))
+        # Les bornes voisines d'un même réseau forment une station
+        key = (round(pos['lat'], 3), round(pos['lon'], 3), brand.casefold()) if brand else (e['type'], e['id'])
+        s = stations.setdefault(key, {
+            'pos': (pos['lat'], pos['lon']), 'brand': brand[:60], 'name': (t.get('name') or '').strip()[:80], 'address': '',
+            'n': 0, 'kw': 0, 'types': [0] * 4, 'hours': '', 'price': '', 'access': '', 'free': 0, 'ids': []})
+        s['n'] += n
+        s['kw'] = max(s['kw'], kw)
+        s['types'] = [a + b if a > 0 and b > 0 else max(a, b) if max(a, b) > 0 else min(a, b) for a, b in zip(s['types'], types)]
+        s['address'] = s['address'] or ', '.join(filter(None, (street, city)))
+        s['hours'] = s['hours'] or (t.get('opening_hours') or '')[:80]
+        s['price'] = s['price'] or (t.get('charge') or '')[:160]
+        s['access'] = s['access'] or ACCESS.get(t.get('access'), '')
+        s['free'] |= t.get('fee') == 'no'
+    return stations
+
+
+if __name__ == '__main__':
+    everything = {}
+    for country in COUNTRIES:
+        found = fetch(country)
+        kept = build(found)
+        unknown = sum(not output(e.get('tags', {})) for e in found)
+        print(f'{country} : {len(found)} sites, dont {unknown} sans puissance ; {len(kept)} stations de {MIN_KW} kW et plus', flush=True)
+        everything.update(kept)
+        time.sleep(3)
+    index = write(everything, sys.argv[1])
+    os.remove(os.path.join(sys.argv[1], 'prises.json'))
+    with open(os.path.join(sys.argv[1], 'LICENCE.txt'), 'w', encoding='utf-8') as f:
+        f.write('Données © les contributeurs d’OpenStreetMap, sous licence ODbL (https://www.openstreetmap.org/copyright).\n')
+    print(f"Total : {index['stations']} stations, {len(index['tiles'])} tuiles")
+    if index['stations'] < 10000:
+        sys.exit('Trop peu de stations : publication annulée.')

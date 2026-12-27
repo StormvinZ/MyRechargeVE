@@ -1,0 +1,30 @@
+name: Bornes rapides en Europe
+# Chaque mois, recense les bornes de 50 kW et plus hors de France (OpenStreetMap) dans la branche « bornes-europe »
+on:
+  schedule:
+    - cron: '41 3 2 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/build_europe.py', '.github/workflows/europe.yml']
+permissions:
+  contents: write
+concurrency:
+  group: europe
+jobs:
+  europe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recenser les bornes
+        run: python3 tools/build_europe.py out
+      - name: Publier dans la branche bornes-europe (remplacée à chaque fois)
+        run: |
+          cd out
+          git init -q -b bornes-europe
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "Bornes rapides en Europe"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bornes-europe
