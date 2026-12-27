@@ -259,17 +259,20 @@ function renderChart(list) {
 }
 
 /* ---------- historique : filtres et regroupement par mois ---------- */
-function fillFilter(select, all, values) {
+function fillFilter(select, all, values, label = v => v) {
   const keep = select.value;
-  select.innerHTML = `<option value="">${all}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+  select.innerHTML = `<option value="">${all}</option>` + values.map(v => option(v, label(v))).join('');
   select.value = values.includes(keep) ? keep : '';
 }
+const monthName = m => { const n = fmt(new Date(2000, m - 1, 1, 12), { month: 'long' }); return n[0].toUpperCase() + n.slice(1); };
 function renderList() {
   fillFilter($('fYear'), 'Toutes', [...new Set(state.charges.map(c => c.date.slice(0, 4)))].sort().reverse());
+  const inYear = state.charges.filter(c => !$('fYear').value || c.date.startsWith($('fYear').value));
+  fillFilter($('fMonth'), 'Tous', [...new Set(inYear.map(c => c.date.slice(5, 7)))].sort(), monthName);
   fillFilter($('fOp'), 'Tous', [...new Set(state.charges.map(c => c.operator).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
-  const year = $('fYear').value, type = $('fType').value, op = $('fOp').value;
+  const year = $('fYear').value, month = $('fMonth').value, type = $('fType').value, op = $('fOp').value;
   const items = state.charges
-    .filter(c => (!year || c.date.startsWith(year)) && (!type || typeOf(c) === type) && (!op || c.operator === op))
+    .filter(c => (!year || c.date.startsWith(year)) && (!month || c.date.slice(5, 7) === month) && (!type || typeOf(c) === type) && (!op || c.operator === op))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.start || '').localeCompare(a.start || ''));
   const totals = l => `${l.length} recharge${l.length > 1 ? 's' : ''}, ${num(sum(l, 'kwh'))} kWh`;
   $('fSummary').textContent = items.length ? `${totals(items)}, ${euro.format(sum(items, 'cost'))}` : '';
@@ -284,7 +287,7 @@ function renderList() {
       </li>`).join('')}</ul></section>`).join('')
     || `<p class="hint">${state.charges.length ? 'Aucune recharge ne correspond à ces filtres.' : 'Aucune recharge pour l’instant. Touchez « Ajouter » pour saisir la première.'}</p>`;
 }
-['fYear', 'fType', 'fOp'].forEach(id => $(id).addEventListener('change', renderList));
+['fYear', 'fMonth', 'fType', 'fOp'].forEach(id => $(id).addEventListener('change', renderList));
 const render = () => { renderDashboard(); renderList(); renderSync(); };
 
 /* ---------- formulaire ---------- */

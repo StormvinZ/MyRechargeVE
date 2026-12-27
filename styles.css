@@ -103,10 +103,12 @@ h2,h3{text-wrap:balance}
 .helpBtn{flex:none;border:2px solid var(--blue);background:none;color:var(--blue);border-radius:99px;min-height:40px;padding:4px 14px;font-weight:600}
 .hours{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .hours label{margin-top:6px;font-weight:400}
-.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-inline:2px}
+.stick{position:sticky;top:0;z-index:2;background:var(--bg);margin-inline:-6px;padding:calc(8px + env(safe-area-inset-top)) 6px 6px;border-bottom:1px solid var(--line)}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-inline:2px}
 .filters label{margin:0;font-size:.85rem;color:var(--muted)}
 .filters select{padding:8px 4px;min-height:44px;color:var(--ink)}
-#fSummary{padding-inline:8px}
+#fSummary{padding-inline:8px;margin:6px 0 0}
+#fSummary:empty{margin:0}
 .month h3{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;margin:18px 0 8px;text-transform:capitalize}
 .month h3 small{display:block;font-weight:400;font-size:.8rem;text-transform:none;opacity:.85}
 dialog{border:0;border-radius:18px;padding:16px;width:min(560px,calc(100vw - 20px));max-height:85vh;color:var(--ink)}

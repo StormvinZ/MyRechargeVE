@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyRechargeVE</title>
 <meta name="theme-color" content="#0d2461">
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="icon" href="icons/logo-192.png">
 <link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyRechargeVE">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -83,19 +83,42 @@
         <label for="operator">Opérateur de la borne</label>
         <select id="operator">
           <option value="">Choisir un opérateur</option>
+          <option>50five</option>
+          <option>Aldi</option>
           <option>Allego</option>
           <option>Atlante</option>
+          <option>Bouygues Energies &amp; Services</option>
+          <option>Bump</option>
+          <option>ChargePoint</option>
+          <option>Citeos Mobilité Electrique Paris</option>
           <option>Driveco</option>
+          <option>E-Totem</option>
+          <option>E.Leclerc</option>
+          <option>Easycharge</option>
           <option>Electra</option>
+          <option>Electric 55 Charging</option>
           <option>Engie Vianeo</option>
+          <option>EVzen</option>
           <option>Fastned</option>
+          <option>Freshmile</option>
           <option>IECharge</option>
+          <option>Indigo</option>
           <option>Ionity</option>
           <option>Izivia</option>
           <option>Lidl</option>
+          <option>Load Stations</option>
+          <option>Modulo</option>
           <option>Power Dot</option>
+          <option>R3</option>
+          <option>Shell Recharge</option>
+          <option>SPIE CityNetworks</option>
+          <option>Stations-E</option>
           <option>Tesla</option>
           <option>TotalEnergies</option>
+          <option>WAAT Umbrella</option>
+          <option>YES55</option>
+          <option>Ze-Watt</option>
+          <option>ZEborne</option>
           <option>Autre</option>
         </select>
         <div id="otherBox" hidden>
@@ -119,8 +142,10 @@
 
   <section id="view-historique" class="view" hidden>
     <h2>Historique</h2>
+    <div class="stick">
     <div class="filters">
       <label>Année<select id="fYear"></select></label>
+      <label>Mois<select id="fMonth"></select></label>
       <label>Lieu<select id="fType">
         <option value="">Tous</option>
         <option value="Maison">Maison</option>
@@ -130,6 +155,7 @@
       <label>Opérateur<select id="fOp"></select></label>
     </div>
     <p class="hint" id="fSummary" role="status"></p>
+    </div>
     <div id="list"></div>
   </section>
 
@@ -211,7 +237,7 @@
   <form method="dialog"><button class="primary">Fermer</button></form>
 </dialog>
 <div id="toast" role="status"></div>
-<script src="tarifs.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="tarifs.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
