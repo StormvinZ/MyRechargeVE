@@ -1,7 +1,11 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const CHANGES = [
+  { version: '1.3.0', date: '2026-12-27', items: [
+    'Onglet « Bornes » : nouvelle carte, plus nette, avec les noms en français.',
+    'Recherche : les villes d’Europe, et les adresses en France. En cas d’homonymes, choisissez la bonne ville sous la recherche.',
+  ] },
   { version: '1.2.1', date: '2026-12-27', items: [
     'Onglet « Bornes » : les bornes de 50 kW et plus du reste de l’Europe s’ajoutent à celles de France. Leur disponibilité n’est pas suivie.',
     'La carte et la recherche de ville ou d’adresse utilisent OpenStreetMap et couvrent toute l’Europe.',

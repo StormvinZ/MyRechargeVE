@@ -9,7 +9,6 @@
   const TILE = 0.2; // identique à tools/build_bornes.py
   const PLUGS = ['Type 2', 'Combo CCS', 'CHAdeMO', 'Prise domestique'];
   const MIN_ZOOM = 11, MAX_MARKERS = 300, MAX_LIST = 20;
-  const COUNTRIES = 'fr,ad,al,at,ba,be,bg,ch,cy,cz,de,dk,ee,es,fi,fo,gb,gi,gr,hr,hu,ie,is,it,li,lt,lu,lv,mc,md,me,mk,mt,nl,no,pl,pt,ro,rs,se,si,sk,sm,ua';
   const tiles = new Map();
   let map, layer, me, origin, shown = [], hits = [], live = null, liveAt = 0;
 
@@ -130,45 +129,85 @@
     }, () => { status('Position refusée ou indisponible : cherchez une ville.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
+  /* recherche : villes d'Europe dans l'application (villes.txt), adresses françaises auprès de l'IGN */
+  const plain = t => t.toLowerCase().replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/æ/g, 'ae').replace(/œ/g, 'oe')
+    .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const ADDRESS = /\d|\b(rue|avenue|boulevard|place|quai|chemin|route|allee|impasse|square|cours|zone|aire)\b/;
+  const countryNames = new Intl.DisplayNames(['fr'], { type: 'region' });
+  let cities;
+  function loadCities() {
+    cities ||= fetch(`villes.txt?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(text => text.split('\n').map(row => {
+      const [names, lat, lon, population, country] = row.split('\t');
+      return { names: names.split('|'), keys: names.split('|').map(plain), lat: Number(lat), lon: Number(lon), population: Number(population), country };
+    })).catch(e => { cities = null; throw e; });
+    return cities;
+  }
+  // rang : 0 = même nom, 1 = début du nom, 2 = autre ; à rang égal, la plus grande ville d'abord
+  async function searchAbroad(key) {
+    const list = await loadCities();
+    let only = '';
+    for (const c of new Set(list.map(x => x.country))) {
+      const name = plain(countryNames.of(c.toUpperCase()));
+      if (key.endsWith(` ${name}`)) { only = c; key = key.slice(0, -name.length - 1); }
+    }
+    return list.filter(c => !only || c.country === only).map(c => {
+      const rank = c.keys.includes(key) ? 0 : c.keys.some(k => k.startsWith(`${key} `)) ? 1 : 9;
+      return { rank: only ? rank - 1 : rank, weight: c.population, label: `${c.names[0]}, ${countryNames.of(c.country.toUpperCase())}`, lat: c.lat, lon: c.lon, zoom: 12 };
+    }).filter(r => r.rank < 2);
+  }
+  async function searchFrance(q, key) {
+    const { features = [] } = await getJson(`https://data.geopf.fr/geocodage/search?limit=5&q=${encodeURIComponent(q)}`);
+    return features.map(({ properties: p, geometry: { coordinates: [lon, lat] } }, i) => {
+      const town = p.type === 'municipality' && !ADDRESS.test(key), name = plain(p.name || '');
+      const rank = town && name === key ? 0 : town && name.startsWith(`${key} `) ? 1 : 2;
+      return { rank, weight: rank < 2 ? (p.population || 0) * 20 : 1 - i / 10, // priorité aux villes françaises
+        label: p.type === 'municipality' ? `${p.label}, ${(p.context || '').split(', ')[1] || 'France'}` : p.label, lat, lon, zoom: 14 };
+    });
+  }
   async function search(e) {
     e.preventDefault();
-    const q = $('mCity').value.trim();
-    if (q.length < 3) return;
+    const q = $('mCity').value.trim(), key = plain(q);
+    if (key.length < 2) return;
     $('mapHits').innerHTML = '';
-    try {
-      // Règles d'usage : une requête par recherche lancée à la main, jamais pendant la frappe
-      // https://operations.osmfoundation.org/policies/nominatim/
-      hits = await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&countrycodes=${COUNTRIES}&q=${encodeURIComponent(q)}`);
-      if (!hits.length) return status('Lieu introuvable.');
-      $('mCity').blur();
-      show(0);
-    } catch (e2) { searchFrance(q); }
+    status('Recherche…');
+    const [france, abroad] = await Promise.all([searchFrance(q, key), ADDRESS.test(key) ? [] : searchAbroad(key)].map(p => Promise.resolve(p).catch(() => null)));
+    const all = [...france || [], ...abroad || []].sort((a, b) => a.rank - b.rank || b.weight - a.weight);
+    if (!all.length) return status(france && abroad ? 'Lieu introuvable. À l’étranger, cherchez une ville plutôt qu’une adresse.' : 'Recherche impossible pour le moment. Déplacez la carte à la main.');
+    // Rues et lieux-dits homonymes : seulement si aucune ville ne correspond
+    hits = all.filter((r, i) => (r.rank < 2 || all[0].rank === 2) && all.findIndex(x => x.label === r.label) === i).slice(0, 5);
+    $('mCity').blur();
+    show(0);
   }
-  // Secours si OpenStreetMap ne répond pas : service de l'IGN, France seulement
-  async function searchFrance(q) {
-    try {
-      const found = (await getJson(`https://data.geopf.fr/geocodage/search?limit=1&q=${encodeURIComponent(q)}`)).features?.[0];
-      if (!found) return status('Lieu introuvable en France. La recherche en Europe est indisponible pour le moment.');
-      origin = null; me.clearLayers();
-      $('mCity').blur();
-      map.setView([found.geometry.coordinates[1], found.geometry.coordinates[0]], 14);
-      $('mapHits').innerHTML = `<p class="hint">Recherche limitée à la France pour le moment. Lieu trouvé : ${esc(found.properties?.label || '')}</p>`;
-    } catch (e) { status('Recherche impossible pour le moment. Déplacez la carte à la main.'); }
-  }
-  // Affiche un résultat et propose les autres (Valence en Espagne ou dans la Drôme)
+  // Affiche un résultat et propose les autres (Valence dans la Drôme ou en Espagne)
   function show(i) {
     origin = null; me.clearLayers();
-    map.setView([Number(hits[i].lat), Number(hits[i].lon)], 14);
-    const label = h => { const p = h.display_name.split(', '); return [...new Set([p[0], p.length > 3 ? p[p.length - 3 - /\d/.test(p[p.length - 2])] : p[1], p[p.length - 1]])].filter(Boolean).join(', '); };
-    const names = hits.map(label);
-    $('mapHits').innerHTML = names.map((n, k) => k !== i && names.indexOf(n) === k && n !== names[i] ? `<button type="button" data-h="${k}">${esc(n)}</button>` : '').join('');
+    map.setView([hits[i].lat, hits[i].lon], hits[i].zoom);
+    $('mapHits').innerHTML = hits.map((h, k) => k === i ? '' : `<button type="button" data-h="${k}">${esc(h.label)}</button>`).join('');
+  }
+
+  /* fond de carte : OpenFreeMap (vectoriel) ; OpenStreetMap en secours si l'appareil ou le service ne suit pas */
+  const script = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s); });
+  async function baseMap() {
+    try {
+      if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL');
+      document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">');
+      const [style] = await Promise.all([getJson('https://tiles.openfreemap.org/styles/liberty'), script('vendor/maplibre/maplibre-gl.js')]);
+      await script('vendor/maplibre/leaflet-maplibre-gl.js');
+      style.layers.forEach(l => { // noms en français quand ils existent
+        if (JSON.stringify(l.layout?.['text-field'] || '').includes('name:latin')) l.layout['text-field'] = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+      });
+      L.maplibreGL({ style, attributionControl: false }).addTo(map);
+      map.attributionControl.addAttribution('<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
+    } catch (e) {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+        attribution: '© contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    }
   }
 
   function open() {
     if (map) { map.invalidateSize(); return refresh(); }
-    map = L.map('map', { preferCanvas: true }).setView([46.6, 2.4], 5);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-      attribution: '© contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    map = L.map('map', { preferCanvas: true, maxZoom: 19, minZoom: 4 }).setView([46.6, 2.4], 5);
+    baseMap();
     layer = L.layerGroup().addTo(map);
     me = L.layerGroup().addTo(map);
     map.on('moveend', refresh);

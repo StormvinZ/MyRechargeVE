@@ -1,6 +1,6 @@
 # MyRechargeVE : mise en route
 
-> Onglet « Bornes » : les données sont préparées chaque lundi par GitHub Actions (`.github/workflows/bornes.yml`) dans la branche `bornes-data`. La disponibilité est relevée toutes les 15 minutes environ (`etat.yml`, branche `bornes-etat`). Le reste de l'Europe (50 kW et plus, OpenStreetMap, licence ODbL) est recensé chaque mois (`europe.yml`, branche `bornes-europe`). `etat.yml` relance ces recensements s'ils ont pris du retard. La recherche de lieu suit les [règles de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) : une requête par recherche, pas de saisie automatique. Pour les actualiser à la main : onglet **Actions > Données des bornes > Run workflow**.
+> Onglet « Bornes » : les données sont préparées chaque lundi par GitHub Actions (`.github/workflows/bornes.yml`) dans la branche `bornes-data`. La disponibilité est relevée toutes les 15 minutes environ (`etat.yml`, branche `bornes-etat`). Le reste de l'Europe (50 kW et plus, OpenStreetMap, licence ODbL) est recensé chaque mois (`europe.yml`, branche `bornes-europe`). `etat.yml` relance ces recensements s'ils ont pris du retard. Fond de carte : OpenFreeMap. Recherche : `villes.txt` (OpenStreetMap, à refaire avec `villes.yml` si besoin) et service de géocodage de l'IGN pour la France. Pour les actualiser à la main : onglet **Actions > Données des bornes > Run workflow**.
 
 Comptez une dizaine de minutes, de préférence sur un ordinateur.
 
