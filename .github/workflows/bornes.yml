@@ -1,0 +1,32 @@
+name: Données des bornes
+# Chaque lundi, regroupe la base nationale IRVE et publie le résultat dans la branche « bornes-data »
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', '.github/workflows/bornes.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger la base nationale IRVE
+        run: |
+          curl -fsSL --retry 3 -o irve.csv https://transport.data.gouv.fr/resources/84013/download ||
+          curl -fsSL --retry 3 -o irve.csv https://www.data.gouv.fr/api/1/datasets/r/eb76d20a-8501-400e-b336-d85724de5435
+          head -1 irve.csv
+      - name: Regrouper par station
+        run: python3 tools/build_bornes.py irve.csv out
+      - name: Publier dans la branche bornes-data (remplacée à chaque fois)
+        run: |
+          cd out
+          git init -q -b bornes-data
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "Données IRVE"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bornes-data

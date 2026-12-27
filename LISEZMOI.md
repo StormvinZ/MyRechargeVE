@@ -1,5 +1,7 @@
 # MyRechargeVE : mise en route
 
+> Onglet « Bornes » : les données sont préparées chaque lundi par GitHub Actions (`.github/workflows/bornes.yml`) dans la branche `bornes-data`. Pour les actualiser à la main : onglet **Actions > Données des bornes > Run workflow**.
+
 Comptez une dizaine de minutes, de préférence sur un ordinateur.
 
 ## 1. Relier le classeur Google Sheets
