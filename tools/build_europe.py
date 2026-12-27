@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recense les bornes de 22 kW et plus d'Europe hors de France, d'après OpenStreetMap (ODbL).
+"""Recense les bornes d'Europe hors de France (22 kW et plus, ou de puissance inconnue), d'après OpenStreetMap (ODbL).
 
 Usage : python3 build_europe.py dossier_de_sortie
 """
@@ -11,6 +11,7 @@ COUNTRIES = ('AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FO GB GI GR HR HU IE IS 
              'NL NO PL PT RO RS SE SI SK SM UA XK').split()
 SERVERS = ('https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter')
 MIN_KW = 22
+FAST = -50  # puissance non saisie, mais réseau toujours au-dessus de 50 kW ; 0 = inconnue (voir powerOf dans bornes.js)
 # Même ordre que TYPES dans build_bornes.py ; -1 = présente, nombre inconnu
 SOCKETS = (('type2', 'type2_cable'), ('type2_combo', 'tesla_supercharger_ccs'), ('chademo',), ('typee', 'schuko'))
 ACCESS = {'customers': 'Réservé aux clients', 'permissive': '', 'yes': ''}
@@ -56,6 +57,14 @@ def always_fast(tags):
         any(n in names for n in ('ionity', 'fastned', 'tesla supercharger'))
 
 
+def for_bikes(tags):
+    """Recharge de vélos ou trottinettes, sans rien qui indique une voiture."""
+    bikes = any(tags.get(k) in ('yes', 'designated') for k in ('bicycle', 'electric_bicycle', 'scooter', 'kick_scooter', 'small_electric_vehicle'))
+    cars = tags.get('motorcar') in ('yes', 'designated') or any(
+        count(tags.get(f'socket:{n}')) for n in ('type2', 'type2_cable', 'type2_combo', 'chademo', 'type1', 'type3c', 'tesla_supercharger', 'tesla_supercharger_ccs'))
+    return bikes and not cars
+
+
 def count(value):
     if value in (None, '', 'no', '0'):
         return 0
@@ -69,8 +78,10 @@ def build(elements):
         if t.get('access') in ('private', 'no') or t.get('motorcar') == 'no' or 'lat' not in pos:
             continue
         kw = output(t)
-        if kw < MIN_KW and (kw or not always_fast(t)):
+        if 0 < kw < MIN_KW or for_bikes(t):
             continue
+        if not kw and always_fast(t):
+            kw = FAST
         brand = (t.get('brand') or t.get('network') or t.get('operator') or '').strip()
         types = []
         for names in SOCKETS:
@@ -86,7 +97,7 @@ def build(elements):
             'pos': (pos['lat'], pos['lon']), 'brand': brand[:60], 'name': (t.get('name') or '').strip()[:80], 'address': '',
             'n': 0, 'kw': 0, 'types': [0] * 4, 'hours': '', 'price': '', 'access': '', 'free': 0, 'ids': []})
         s['n'] += n
-        s['kw'] = max(s['kw'], kw)
+        s['kw'] = max(s['kw'], kw, key=lambda v: 50 if v == FAST else v)
         s['types'] = [a + b if a > 0 and b > 0 else max(a, b) if max(a, b) > 0 else min(a, b) for a, b in zip(s['types'], types)]
         s['address'] = s['address'] or ', '.join(filter(None, (street, city)))
         s['hours'] = s['hours'] or (t.get('opening_hours') or '')[:80]

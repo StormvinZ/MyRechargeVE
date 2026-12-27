@@ -2,7 +2,7 @@
 /* ---------- carte des bornes (France et bornes rapides d'Europe) ---------- */
 (() => {
   const BASE = 'https://raw.githubusercontent.com/StormvinZ/MyRechargeVE/';
-  // France : base nationale IRVE, chaque semaine. Reste de l'Europe : 22 kW et plus, OpenStreetMap, chaque mois.
+  // France : base nationale IRVE, chaque semaine. Reste de l'Europe : 22 kW et plus ou puissance inconnue, OpenStreetMap, chaque mois.
   // Sur Cloudflare, ces données sont publiées avec l'application (cloudflare.yml) ; l'ancienne adresse GitHub les lit dans les branches.
   const GITHUB = location.hostname.endsWith('.github.io');
   const SOURCES = [{ url: GITHUB ? `${BASE}bornes-data/` : 'bornes/france/', europe: false }, { url: GITHUB ? `${BASE}bornes-europe/` : 'bornes/europe/', europe: true }];
@@ -40,13 +40,15 @@
     const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) * r / 2), y = (b[0] - a[0]) * r;
     return Math.hypot(x, y) * 6371;
   };
-  const COLORS = [[100, '#a21caf'], [50, '#e8710a'], [22, '#0a9f6b'], [0, '#0b6fe0']]; // mêmes teintes dans la légende d'index.html
+  const COLORS = [[100, '#a21caf'], [50, '#e8710a'], [22, '#0a9f6b'], [.1, '#0b6fe0'], [0, '#5f6b7a']]; // mêmes teintes dans la légende d'index.html
   // Prise Type 2 (méplat en haut, broches) traversée par un éclair ; un peu plus grande à partir de 100 kW
+  // Puissance inconnue : « ? » à la place de l'éclair, icône plus petite
   const ICONS = COLORS.map(([min, color]) => {
-    const size = min >= 100 ? 36 : 31;
+    const size = min >= 100 ? 36 : min ? 31 : 26;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.8" fill="${color}" stroke="#fff" stroke-width="2.2"/>`
       + '<path d="M10.9 7.6h14.2a12.2 12.2 0 1 1-14.2 0z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>'
-      + '<g fill="#fff"><circle cx="12.6" cy="12" r="1.5"/><circle cx="23.4" cy="12" r="1.5"/><circle cx="10.6" cy="18.4" r="1.8"/><circle cx="25.4" cy="18.4" r="1.8"/><circle cx="13" cy="24.8" r="1.8"/><circle cx="23" cy="24.8" r="1.8"/><path d="M20.4 9 13 19.2h4.2l-1.6 8.6 7.4-10.6h-4.3z"/></g></svg>';
+      + (min ? '<g fill="#fff"><circle cx="12.6" cy="12" r="1.5"/><circle cx="23.4" cy="12" r="1.5"/><circle cx="10.6" cy="18.4" r="1.8"/><circle cx="25.4" cy="18.4" r="1.8"/><circle cx="13" cy="24.8" r="1.8"/><circle cx="23" cy="24.8" r="1.8"/><path d="M20.4 9 13 19.2h4.2l-1.6 8.6 7.4-10.6h-4.3z"/></g></svg>'
+        : '<path d="M13.6 14.6a4.4 4.4 0 1 1 6.7 3.7c-1.5 1-2.3 1.7-2.3 3.4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="26" r="1.9" fill="#fff"/></svg>');
     return [min, L.icon({ iconUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] })];
   });
   const iconOf = kw => ICONS.find(([min]) => kw >= min)[1];
@@ -70,8 +72,9 @@
     return oldest === Infinity ? null : { ...count, unknown: Math.max(0, s[5] - count.L - count.O - count.H),
       time: new Date(oldest * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) };
   }
-  // En Europe, puissance absente = réseau toujours au-dessus de 50 kW (voir tools/build_europe.py)
-  const kwText = s => s[6] ? `, ${num(s[6])} kW maximum` : s.europe ? ', plus de 50 kW' : '';
+  // Négatif : non saisie, mais réseau toujours au-dessus de 50 kW ; 0 : inconnue (voir tools/build_europe.py)
+  const powerOf = s => Math.abs(s[6]);
+  const kwText = s => s[6] > 0 ? `, ${num(s[6])} kW maximum` : s[6] ? ', plus de 50 kW' : ', puissance inconnue';
   // Places = voitures en charge en même temps ; une place peut proposer plusieurs connecteurs
   const plugCount = s => s[5] ? `${s[5]} place${s[5] > 1 ? 's' : ''} de charge` : 'Nombre de places non renseigné';
   function availabilityText(s) {
@@ -111,20 +114,20 @@
     select.value = keep;
     const min = Number($('mPower').value), plug = $('mPlug').value;
     const from = origin || [map.getCenter().lat, map.getCenter().lng];
-    shown = all.filter(s => (s[6] || (s.europe ? 50 : 0)) >= min && (plug === '' || s[7][plug] !== 0) && (!keep || s[2] === keep))
+    shown = all.filter(s => powerOf(s) >= min && (plug === '' || s[7][plug] !== 0) && (!keep || s[2] === keep))
       .map(s => ({ s, km: distance(from, s) })).sort((a, b) => a.km - b.km);
     const open = layer.getLayers().some(m => m.isPopupOpen());
     if (!open) {
       layer.clearLayers();
       shown.slice(0, MAX_MARKERS).forEach(({ s }) => {
-        s.marker = L.marker([s[0], s[1]], { icon: iconOf(s[6] || (s.europe ? 50 : 0)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true })
+        s.marker = L.marker([s[0], s[1]], { icon: iconOf(powerOf(s)), alt: s[2] || s[3] || 'Borne', keyboard: false, riseOnHover: true })
           .bindPopup(details(s), { maxWidth: 260 }).addTo(layer);
       });
     }
     const abroad = shown.some(({ s }) => s.europe);
     const { date } = (SOURCES.find(x => x.index && x.europe === (abroad && shown.every(({ s }) => s.europe))) || SOURCES.find(x => x.index)).index;
     const when = fmt(parse(date), { day: 'numeric', month: 'long' });
-    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus seulement.' : ''}`);
+    status(`${shown.length} station${shown.length > 1 ? 's' : ''} dans la zone${shown.length > MAX_MARKERS ? ` (les ${MAX_MARKERS} plus proches sur la carte)` : ''}. Données du ${when}.${abroad ? ' Hors de France : 22 kW et plus, ou puissance inconnue.' : ''}`);
     $('mapList').innerHTML = shown.slice(0, MAX_LIST).map(({ s, km }, i) => `<li><button type="button" data-i="${i}">
       <b>${esc(s[2] || s[3] || 'Borne')}</b><span>${num(km, km < 10 ? 1 : 0)} km${origin ? '' : ' du centre'}</span>
       <small>${plugCount(s)}${kwText(s)}<br>${availabilityText(s)}<br>${esc(s[4])}</small></button></li>`).join('');
