@@ -1,6 +1,6 @@
 // À chaque publication : changer VERSION, ajouter une entrée en tête de CHANGES
 // et reporter le numéro dans les « ?v= » de index.html.
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const CHANGES = [
   { version: '1.4.0', date: '2026-12-27', items: ['Nouvelle adresse : myrechargeve.pages.dev. Depuis l’ancienne, exportez vos recharges puis restaurez-les dans la nouvelle.'] },
   { version: '1.3.0', date: '2026-12-27', items: [
