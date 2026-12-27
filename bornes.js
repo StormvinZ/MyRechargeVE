@@ -142,7 +142,18 @@
       if (!hits.length) return status('Lieu introuvable.');
       $('mCity').blur();
       show(0);
-    } catch (e2) { status('Recherche impossible pour le moment.'); }
+    } catch (e2) { searchFrance(q); }
+  }
+  // Secours si OpenStreetMap ne répond pas : service de l'IGN, France seulement
+  async function searchFrance(q) {
+    try {
+      const found = (await getJson(`https://data.geopf.fr/geocodage/search?limit=1&q=${encodeURIComponent(q)}`)).features?.[0];
+      if (!found) return status('Lieu introuvable en France. La recherche en Europe est indisponible pour le moment.');
+      origin = null; me.clearLayers();
+      $('mCity').blur();
+      map.setView([found.geometry.coordinates[1], found.geometry.coordinates[0]], 14);
+      $('mapHits').innerHTML = `<p class="hint">Recherche limitée à la France pour le moment. Lieu trouvé : ${esc(found.properties?.label || '')}</p>`;
+    } catch (e) { status('Recherche impossible pour le moment. Déplacez la carte à la main.'); }
   }
   // Affiche un résultat et propose les autres (Valence en Espagne ou dans la Drôme)
   function show(i) {
