@@ -17,21 +17,21 @@ ACCESS = {'customers': 'Réservé aux clients', 'permissive': '', 'yes': ''}
 
 
 def fetch(country):
-    query = (f'[out:json][timeout:300];area["ISO3166-1"="{country}"]["admin_level"="2"]->.a;'
+    query = (f'[out:json][timeout:150];area["ISO3166-1"="{country}"]["admin_level"="2"]->.a;'
              'nwr["amenity"="charging_station"](area.a);out center tags;')
-    for attempt in range(6):
+    for attempt in range(3):
         request = urllib.request.Request(SERVERS[attempt % 2], urllib.parse.urlencode({'data': query}).encode(),
                                          {'User-Agent': 'MyRechargeVE (github.com/StormvinZ/MyRechargeVE)'})
         try:
-            with urllib.request.urlopen(request, timeout=360) as r:
+            with urllib.request.urlopen(request, timeout=200) as r:
                 data = json.load(r)
             if 'remark' not in data:  # « remark » signale une réponse incomplète
                 return data['elements']
-            print(country, data['remark'][:150])
+            print(country, data['remark'][:150], flush=True)
         except (OSError, ValueError) as e:
-            print(country, 'essai', attempt + 1, e)
+            print(country, 'essai', attempt + 1, e, flush=True)
         time.sleep(20 * (attempt + 1))
-    sys.exit(f'{country} : données indisponibles, publication annulée.')
+    return None
 
 
 def output(tags):
@@ -49,6 +49,13 @@ def output(tags):
     return best if best <= 1000 else 0
 
 
+def always_fast(tags):
+    """Réseaux toujours au-dessus de 50 kW, même quand la puissance n'est pas saisie."""
+    names = ' '.join(tags.get(k, '') for k in ('brand', 'network', 'operator')).casefold()
+    return any(count(tags.get(k)) for k in ('socket:tesla_supercharger', 'socket:tesla_supercharger_ccs')) or \
+        any(n in names for n in ('ionity', 'fastned', 'tesla supercharger'))
+
+
 def count(value):
     if value in (None, '', 'no', '0'):
         return 0
@@ -62,7 +69,7 @@ def build(elements):
         if t.get('access') in ('private', 'no') or t.get('motorcar') == 'no' or 'lat' not in pos:
             continue
         kw = output(t)
-        if kw < MIN_KW:
+        if kw < MIN_KW and (kw or not always_fast(t)):
             continue
         brand = (t.get('brand') or t.get('network') or t.get('operator') or '').strip()
         types = []
@@ -89,14 +96,25 @@ def build(elements):
 
 
 if __name__ == '__main__':
-    everything = {}
-    for country in COUNTRIES:
-        found = fetch(country)
-        kept = build(found)
-        unknown = sum(not output(e.get('tags', {})) for e in found)
-        print(f'{country} : {len(found)} sites, dont {unknown} sans puissance ; {len(kept)} stations de {MIN_KW} kW et plus', flush=True)
-        everything.update(kept)
-        time.sleep(3)
+    everything, todo, missing = {}, COUNTRIES, []
+    for turn in range(2):  # second passage pour les pays sans réponse
+        missing = []
+        for country in todo:
+            found = fetch(country)
+            if found is None:
+                missing.append(country)
+                continue
+            kept = build(found)
+            tags = [e.get('tags', {}) for e in found]
+            unknown = sum(not output(t) for t in tags)
+            fast = sum(not output(t) and not always_fast(t) and any(count(t.get(f'socket:{n}')) for n in ('type2_combo', 'chademo')) for t in tags)
+            print(f'{country} : {len(found)} sites, {unknown} sans puissance (dont {fast} en CCS ou CHAdeMO), {len(kept)} stations retenues', flush=True)
+            everything.update(kept)
+            time.sleep(3)
+        todo = missing
+    print('Pays sans réponse :', missing or 'aucun')
+    if len(missing) > 2:
+        sys.exit('Trop de pays manquants : publication annulée.')
     index = write(everything, sys.argv[1])
     os.remove(os.path.join(sys.argv[1], 'prises.json'))
     with open(os.path.join(sys.argv[1], 'LICENCE.txt'), 'w', encoding='utf-8') as f:
